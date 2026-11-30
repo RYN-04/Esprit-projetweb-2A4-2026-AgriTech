@@ -52,8 +52,9 @@ if ($isPost) {
   <body>
     <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-    <main class="container mat-main">
-      <div class="mat-head"><div><h1>Modifier mon matériel</h1></div></div>
+    <main class="container mat-main mat-edit">
+      <a class="mat-back" href="materiel.php"><?= matIcon('back') ?>Retour à mon matériel</a>
+      <div class="mat-head"><div><p class="mat-eyebrow">Matériel agricole</p><h1>Modifier « <?= e($materiel['nom']) ?> »</h1></div></div>
       <section class="mat-card narrow">
         <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
         <form method="post" action="edit.php" novalidate data-materiel-form="materiel">

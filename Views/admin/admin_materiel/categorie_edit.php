@@ -51,8 +51,9 @@ $nbMateriels = $controller->countMateriels($id);
       <div class="admin-main">
         <?php require __DIR__ . '/includes/topbar.php'; ?>
 
-        <main>
-          <div class="mat-head"><div><h1>Modifier la catégorie</h1><p><?= $nbMateriels ?> matériel(s) dans cette catégorie.</p></div></div>
+        <main class="mat-admin mat-edit">
+          <a class="mat-back" href="categories.php"><?= matIcon('back') ?>Retour aux catégories</a>
+          <div class="mat-head"><div><p class="mat-eyebrow">Module matériel</p><h1>Modifier « <?= e($categorie['nom_categorie']) ?> »</h1><p><?= $nbMateriels ?> matériel<?= $nbMateriels > 1 ? 's' : '' ?> dans cette catégorie.</p></div></div>
           <section class="mat-card narrow">
             <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
             <form method="post" action="categorie_edit.php" novalidate data-materiel-form="categorie">
@@ -62,8 +63,8 @@ $nbMateriels = $controller->countMateriels($id);
                 <input type="text" name="nom_categorie" maxlength="<?= CategorieMaterielController::NOM_MAX ?>" value="<?= e($values['nom_categorie']) ?>" class="<?= matInvalid($errors, 'nom_categorie') ?>">
                 <?= matError($errors, 'nom_categorie') ?>
               </label>
-              <label>Description <span class="mat-hint">(facultatif, <?= CategorieMaterielController::DESCRIPTION_MAX ?> caractères max.)</span>
-                <textarea name="description" maxlength="<?= CategorieMaterielController::DESCRIPTION_MAX ?>" class="<?= matInvalid($errors, 'description') ?>"><?= e($values['description']) ?></textarea>
+              <label>Description <span class="mat-hint">(facultatif)</span>
+                <textarea name="description" data-counter maxlength="<?= CategorieMaterielController::DESCRIPTION_MAX ?>" class="<?= matInvalid($errors, 'description') ?>"><?= e($values['description']) ?></textarea>
                 <?= matError($errors, 'description') ?>
               </label>
               <div class="mat-buttons">

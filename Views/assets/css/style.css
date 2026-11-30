@@ -180,6 +180,12 @@ footer.site-footer .sub { color: var(--gold); }
   .scene { height: 190px; }
   .tree.t3 { width: 90px; height: 135px; }
   .auth-card { padding: 34px 24px; }
+  main.small { padding: 32px 16px 56px; }
+  .auth-card h1 { font-size: 1.9rem; }
+  .modules-section { padding: 64px 0 72px; }
+  .modules { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .module-card { padding: 22px; }
+  .hero .actions .button { flex: 1 1 100%; }
 }
 
 /* ---- Messages de succès qui disparaissent (ui.js) ---- */
@@ -208,6 +214,10 @@ footer.site-footer .sub { color: var(--gold); }
 .avatar-lg { flex: none; width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--gold); box-shadow: 0 0 0 3px #fff, 0 6px 18px rgba(27, 67, 50, .2); }
 .avatar-lg.avatar-initial { display: inline-grid; place-items: center; font-size: 2.4rem; font-weight: 800; color: var(--dark); }
 .avatar-form input[type="file"] { padding: 10px 12px; }
+/* bouton « Choisir un fichier » aux couleurs du site */
+input[type="file"] { cursor: pointer; font-size: .9rem; color: var(--muted); }
+input[type="file"]::file-selector-button { margin-right: 12px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--dark); color: #fff; font: 600 .85rem var(--font); cursor: pointer; transition: background .2s; }
+input[type="file"]::file-selector-button:hover { background: var(--primary); }
 .avatar-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .avatar-actions button { width: auto; margin: 0; padding: 10px 22px; font-size: .92rem; }
 .btn-small { padding: 8px 18px; font-size: .85rem; }

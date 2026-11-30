@@ -19,8 +19,9 @@ $modules = [
     'Plantes et traitements'=> ['plantes',  'plantes/plantes.php',        'Gestion des plantes et des traitements'],
 ];
 $logoBase = $basePath ?? '';
-// Accueil = index.php à la racine du projet
-$homeHref = $logoBase === '' ? '../index.php' : 'index.php';
+// Accueil = index.php à la racine du projet. $basePath mène à Views/, donc la racine est juste au-dessus :
+// '' (Views/) -> '../index.php', 'Views/' (index.php) -> 'Views/../index.php', '../' (Views/<module>/) -> '../../index.php'
+$homeHref = $logoBase . '../index.php';
 ?>
 <header class="site-header">
   <div class="bar">

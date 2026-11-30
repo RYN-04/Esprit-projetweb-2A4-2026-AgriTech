@@ -55,8 +55,10 @@ if ($isPost) {
       <div class="admin-main">
         <?php require __DIR__ . '/includes/topbar.php'; ?>
 
-        <main>
-          <div class="mat-head"><div><h1>Modifier le matériel</h1><p>Propriétaire : <strong><?= e($materiel['prenom_user'] . ' ' . $materiel['nom_user']) ?></strong> (ne peut pas être changé).</p></div></div>
+        <main class="mat-admin mat-edit">
+          <a class="mat-back" href="materiels.php"><?= matIcon('back') ?>Retour au matériel</a>
+          <div class="mat-head"><div><p class="mat-eyebrow">Module matériel</p><h1>Modifier « <?= e($materiel['nom']) ?> »</h1></div></div>
+          <p class="mat-owner-note"><?= matIcon('user') ?><span>Propriétaire : <strong><?= e($materiel['prenom_user'] . ' ' . $materiel['nom_user']) ?></strong> — ne peut pas être changé.</span></p>
           <section class="mat-card narrow">
             <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
             <form method="post" action="materiel_edit.php" novalidate data-materiel-form="materiel">

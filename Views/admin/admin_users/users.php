@@ -56,7 +56,7 @@ function e($texte)
 <html lang="fr">
   <head>
     <?php require_once __DIR__ . '/../includes/head.php'; ?>
-    <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="users.css?v=<?= @filemtime(__DIR__ . '/users.css') ?>">
     <script src="users.js" defer></script>
   </head>
   <body>
@@ -85,14 +85,16 @@ function e($texte)
             <p class="alert error"><?= e($erreur) ?></p>
           <?php } ?>
 
-          <form method="get" action="users.php" class="search-form">
-            <input type="text" name="q" value="<?= e($recherche) ?>" placeholder="Rechercher par nom, prénom ou email...">
-            <select name="role">
+          <form method="get" action="users.php" class="search-form" role="search">
+            <label class="search-field"><span class="sr-only">Rechercher</span>
+              <input type="search" name="q" value="<?= e($recherche) ?>" placeholder="Rechercher par nom, prénom ou email...">
+            </label>
+            <select name="role" aria-label="Rôle">
               <option value="">Tous les rôles</option>
               <option value="admin" <?= $filtreRole === 'admin' ? 'selected' : '' ?>>Administrateur</option>
               <option value="agriculteur" <?= $filtreRole === 'agriculteur' ? 'selected' : '' ?>>Agriculteur</option>
             </select>
-            <select name="statut">
+            <select name="statut" aria-label="Statut">
               <option value="">Tous les statuts</option>
               <option value="actif" <?= $filtreStatut === 'actif' ? 'selected' : '' ?>>Actif</option>
               <option value="inactif" <?= $filtreStatut === 'inactif' ? 'selected' : '' ?>>Inactif</option>
@@ -107,20 +109,24 @@ function e($texte)
             <?php } ?>
           </form>
 
+          <p class="result-count"><?= count($users) ?> utilisateur<?= count($users) > 1 ? 's' : '' ?></p>
           <div class="table-wrap">
             <table class="users">
-              <tr>
-                <th><?= lienTri('nom', 'Nom') ?></th><th><?= lienTri('prenom', 'Prénom') ?></th><th><?= lienTri('email', 'Email') ?></th><th><?= lienTri('role', 'Rôle') ?></th><th><?= lienTri('statut', 'Statut') ?></th><th>Actions</th>
-              </tr>
+              <thead>
+                <tr>
+                  <th scope="col"><?= lienTri('nom', 'Nom') ?></th><th scope="col"><?= lienTri('prenom', 'Prénom') ?></th><th scope="col"><?= lienTri('email', 'Email') ?></th><th scope="col"><?= lienTri('role', 'Rôle') ?></th><th scope="col"><?= lienTri('statut', 'Statut') ?></th><th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
 
               <?php foreach ($users as $u) { ?>
-                <tr>
-                  <td><?= e($u['nom']) ?></td>
-                  <td><?= e($u['prenom']) ?></td>
-                  <td><?= e($u['email']) ?></td>
-                  <td><span class="tag <?= e($u['role']) ?>"><?= e($u['role']) ?></span></td>
-                  <td><span class="tag <?= e($u['statut']) ?>"><?= e($u['statut']) ?></span></td>
-                  <td>
+                <tr class="<?= $u['statut'] === 'inactif' ? 'is-inactif' : '' ?>">
+                  <td class="cell-title" data-label="Nom"><strong><?= e($u['nom']) ?></strong></td>
+                  <td data-label="Prénom"><?= e($u['prenom']) ?></td>
+                  <td data-label="Email"><span class="cell-email"><?= e($u['email']) ?></span></td>
+                  <td data-label="Rôle"><span class="tag <?= e($u['role']) ?>"><?= e($u['role']) ?></span></td>
+                  <td data-label="Statut"><span class="tag <?= e($u['statut']) ?>"><?= e($u['statut']) ?></span></td>
+                  <td class="cell-actions">
                     <div class="actions">
                       <a class="edit" href="edit.php?id=<?= (int) $u['id_user'] ?>">Modifier</a>
 
@@ -141,8 +147,9 @@ function e($texte)
                 </tr>
               <?php } ?>
               <?php if (count($users) === 0) { ?>
-                <tr><td colspan="6">Aucun utilisateur trouvé.</td></tr>
+                <tr><td colspan="6" class="empty">Aucun utilisateur trouvé.</td></tr>
               <?php } ?>
+              </tbody>
             </table>
           </div>
         </main>

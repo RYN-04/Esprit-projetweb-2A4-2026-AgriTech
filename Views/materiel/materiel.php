@@ -31,15 +31,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $filters = matFilters();
 $filters['id_user'] = ''; // filtre propriétaire réservé à l'admin
-$sort = matParam($_GET, 'tri');
-$dir = matParam($_GET, 'sens') === 'desc' ? 'desc' : 'asc';
+[$sort, $dir] = matSort();
 $materiels = $controller->listMateriels($me, $filters, $sort, $dir);
 $stats = $controller->getStats($me);
+// Pastilles : seulement les catégories où j'ai du matériel (la liste complète reste dans le filtre)
+$usedCategories = array_values(array_filter($categories, fn ($c) => (int) $c['nb_materiels'] > 0));
 
 [$message, $erreur] = matFlash(
     ['ajoute' => 'Matériel ajouté.', 'modifie' => 'Matériel modifié.', 'supprime' => 'Matériel supprimé.'],
     ['introuvable' => 'Matériel introuvable.', 'csrf' => 'Requête invalide. Rechargez la page et réessayez.']
 );
+$formOpen = count($errors) > 0 || $errorCsrf !== '' || $stats['total'] === 0; // le formulaire reste ouvert s'il y a quelque chose à corriger
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -53,10 +55,17 @@ $stats = $controller->getStats($me);
 
     <main class="container mat-main">
       <div class="mat-head">
-        <div><h1>Mon matériel agricole</h1><p>Suivez votre équipement par catégorie et par état.</p></div>
-        <?php if ($_SESSION['role'] === 'admin'): ?>
-          <a class="button outline" href="../admin/admin_materiel/materiels.php">Gérer le module (admin)</a>
-        <?php endif; ?>
+        <div>
+          <p class="mat-eyebrow">Matériel agricole</p>
+          <h1>Mon matériel</h1>
+          <p>Suivez votre équipement par catégorie et par état.</p>
+        </div>
+        <div class="mat-head-actions">
+          <?php if ($_SESSION['role'] === 'admin'): ?>
+            <a class="button outline" href="../admin/admin_materiel/materiels.php">Gérer le module</a>
+          <?php endif; ?>
+          <a class="button gold" href="#ajouter" data-open-add><?= matIcon('plus') ?>Ajouter</a>
+        </div>
       </div>
 
       <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
@@ -64,17 +73,18 @@ $stats = $controller->getStats($me);
       <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
 
       <div class="mat-stats">
-        <div class="mat-stat"><span>Mon matériel</span><strong><?= $stats['total'] ?></strong></div>
-        <div class="mat-stat <?= $stats['en_panne'] > 0 ? 'alert-panne' : '' ?>"><span>En panne</span><strong><?= $stats['en_panne'] ?></strong></div>
-        <div class="mat-stat"><span>En réparation</span><strong><?= $stats['en_reparation'] ?></strong></div>
+        <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('box') ?></span><div><span>Matériels</span><strong><?= $stats['total'] ?></strong></div></div>
+        <div class="mat-stat <?= $stats['en_panne'] > 0 ? 'alert-panne' : '' ?>"><span class="mat-stat-icon"><?= matIcon('alert') ?></span><div><span>En panne</span><strong><?= $stats['en_panne'] ?></strong></div></div>
+        <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('tool') ?></span><div><span>En réparation</span><strong><?= $stats['en_reparation'] ?></strong></div></div>
       </div>
-      <?php if ($stats['en_panne'] > 0): ?>
-        <p class="alert error"><?= $stats['en_panne'] ?> matériel(s) en panne : pensez à planifier une réparation.</p>
+      <?php if ($stats['en_panne'] > 0 && $filters['etat'] !== 'En panne'): ?>
+        <p class="mat-banner"><?= matIcon('alert') ?><span><?= $stats['en_panne'] ?> matériel<?= $stats['en_panne'] > 1 ? 's' : '' ?> en panne : pensez à planifier une réparation.</span><a href="?etat=<?= urlencode('En panne') ?>">Voir</a></p>
       <?php endif; ?>
 
-      <?php if (count($categories) > 0): ?>
+      <?php if (count($usedCategories) > 0): ?>
         <nav class="mat-cats" aria-label="Mon matériel par catégorie">
-          <?php foreach ($categories as $c): ?>
+          <a class="mat-cat <?= $filters['id_categorie'] === '' ? 'active' : '' ?>" href="materiel.php">Tout <b><?= $stats['total'] ?></b></a>
+          <?php foreach ($usedCategories as $c): ?>
             <a class="mat-cat <?= $filters['id_categorie'] === (string) $c['id_categorie'] ? 'active' : '' ?>" href="?id_categorie=<?= (int) $c['id_categorie'] ?>" title="<?= e((string) $c['description']) ?>">
               <?= e($c['nom_categorie']) ?> <b><?= (int) $c['nb_materiels'] ?></b>
             </a>
@@ -83,79 +93,30 @@ $stats = $controller->getStats($me);
       <?php endif; ?>
 
       <div class="mat-layout">
-        <section class="mat-card">
-          <h2>Ajouter du matériel</h2>
+        <details class="mat-card mat-add" id="ajouter" <?= $formOpen ? 'open data-keep-open' : 'open' ?>>
+          <summary><span class="mat-add-icon"><?= matIcon('plus') ?></span>Ajouter du matériel</summary>
           <?php if (count($categories) === 0): ?>
-            <p>Aucune catégorie n'est disponible pour le moment. L'administrateur doit d'abord en créer.</p>
+            <p class="mat-muted">Aucune catégorie n'est disponible pour le moment. L'administrateur doit d'abord en créer.</p>
           <?php else: ?>
             <form method="post" action="materiel.php" novalidate data-materiel-form="materiel">
               <?= csrfField() ?>
               <?php require __DIR__ . '/includes/form.php'; ?>
-              <div class="mat-buttons"><button type="submit">Ajouter</button></div>
+              <div class="mat-buttons"><button type="submit"><?= matIcon('plus') ?>Ajouter</button></div>
             </form>
           <?php endif; ?>
+        </details>
+
+        <section class="mat-list" aria-label="Liste de mon matériel">
+          <?php
+          $action = 'materiel.php';
+          require __DIR__ . '/includes/filters.php';
+          $editUrl = 'edit.php';
+          $deleteUrl = 'delete.php';
+          $emptyText = $stats['total'] === 0 ? "Vous n'avez encore enregistré aucun matériel." : 'Aucun matériel ne correspond à ces filtres.';
+          $emptyAction = $stats['total'] === 0 ? '<a class="button" href="#ajouter" data-open-add>Ajouter mon premier matériel</a>' : '<a class="button outline" href="materiel.php">Réinitialiser les filtres</a>';
+          require __DIR__ . '/includes/table.php';
+          ?>
         </section>
-
-        <div>
-          <form method="get" action="materiel.php" class="mat-filters" novalidate data-materiel-form="filtre">
-            <label>Recherche
-              <input type="search" name="q" maxlength="150" placeholder="Nom du matériel" value="<?= e($filters['q']) ?>">
-            </label>
-            <label>Catégorie
-              <select name="id_categorie" data-searchable="Rechercher…">
-                <option value="">Toutes</option>
-                <?php foreach ($categories as $c): ?>
-                  <option value="<?= (int) $c['id_categorie'] ?>" <?= $filters['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </label>
-            <label>État
-              <select name="etat">
-                <option value="">Tous</option>
-                <?php foreach (MaterielController::ETATS as $etat): ?>
-                  <option value="<?= e($etat) ?>" <?= $filters['etat'] === $etat ? 'selected' : '' ?>><?= e($etat) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </label>
-            <?php if ($sort !== ''): ?>
-              <input type="hidden" name="tri" value="<?= e($sort) ?>"><input type="hidden" name="sens" value="<?= e($dir) ?>">
-            <?php endif; ?>
-            <div class="mat-buttons"><button type="submit">Filtrer</button><a class="reset" href="materiel.php">Réinitialiser</a></div>
-          </form>
-
-          <div class="mat-table-wrap">
-            <table class="mat-table">
-              <tr>
-                <th><?= matSortLink('Matériel', 'nom', $sort, $dir, $filters) ?></th>
-                <th><?= matSortLink('Catégorie', 'categorie', $sort, $dir, $filters) ?></th>
-                <th><?= matSortLink('État', 'etat', $sort, $dir, $filters) ?></th>
-                <th><?= matSortLink('Acquis le', 'date_acquisition', $sort, $dir, $filters) ?></th>
-                <th>Actions</th>
-              </tr>
-              <?php foreach ($materiels as $m): ?>
-                <tr>
-                  <td><strong><?= e($m['nom']) ?></strong></td>
-                  <td><?= e($m['nom_categorie']) ?></td>
-                  <td><span class="mat-tag <?= matEtatClass($m['etat']) ?>"><?= e($m['etat']) ?></span></td>
-                  <td><?= e(date('d/m/Y', strtotime($m['date_acquisition']))) ?></td>
-                  <td>
-                    <div class="mat-actions">
-                      <a class="edit" href="edit.php?id=<?= (int) $m['id_materiel'] ?>">Modifier</a>
-                      <form method="post" action="delete.php" data-confirm="Voulez-vous vraiment supprimer « <?= e($m['nom']) ?> » ?" data-confirm-label="Supprimer">
-                        <?= csrfField() ?>
-                        <input type="hidden" name="id" value="<?= (int) $m['id_materiel'] ?>">
-                        <button type="submit" class="delete">Supprimer</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-              <?php if (count($materiels) === 0): ?>
-                <tr><td colspan="5" class="mat-empty"><?= $stats['total'] === 0 ? "Vous n'avez encore enregistré aucun matériel." : 'Aucun matériel ne correspond à ces filtres.' ?></td></tr>
-              <?php endif; ?>
-            </table>
-          </div>
-        </div>
       </div>
     </main>
 

@@ -2,6 +2,7 @@
 //   1) Les messages de succès (.alert.success) disparaissent tout seuls après 4 secondes.
 //   2) <form data-confirm="Votre question ?"> ouvre un cadre de confirmation (popup du site)
 //      à la place de la fenêtre confirm() du navigateur. Option : data-confirm-label="Supprimer".
+//   3) Sur téléphone, le menu admin (bande horizontale) défile jusqu'à la page courante.
 
 (function () {
   var DELAI_MESSAGE = 4000; // ms
@@ -109,9 +110,22 @@
     );
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMessages);
-  } else {
+  // ---------- 3. Menu admin en bande horizontale (téléphone) : la page courante visible ----------
+  function montrerLienActif() {
+    var actif = document.querySelector('.sidebar nav a.active');
+    var menu = actif && actif.parentNode;
+    if (!menu || menu.scrollWidth <= menu.clientWidth) { return; } // menu vertical ou tout est visible
+    menu.scrollLeft = actif.offsetLeft - menu.offsetLeft - 16;
+  }
+
+  function init() {
     initMessages();
+    montrerLienActif();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();

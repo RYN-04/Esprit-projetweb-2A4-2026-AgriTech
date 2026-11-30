@@ -120,7 +120,7 @@ function e($texte)
 <html lang="fr">
   <head>
     <?php require_once __DIR__ . '/../includes/head.php'; ?>
-    <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="users.css?v=<?= @filemtime(__DIR__ . '/users.css') ?>">
     <script src="users.js" defer></script>
   </head>
   <body>

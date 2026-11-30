@@ -127,19 +127,22 @@ Open **Admin — equipment**.
 | Owner = Farmer A, name `Semoir Kuhn`, category, condition `Neuf`, date in the past → **Ajouter** | « Matériel ajouté. », the item shows A as owner. Farmer A sees it on their own page |
 | The **Propriétaire** list | Only **active** accounts |
 
-### 3.3 bis Search inside the dropdowns
-The **Catégorie** and **Propriétaire** lists (add form and filter bar) have a small search box above them, for when there are many categories or users.
+### 3.3 bis Custom dropdown with search
+The **Catégorie** and **Propriétaire** lists (add / edit forms and filter bar) are custom dropdowns: a button that opens a panel with a search field at the top and the options below. The real `<select>` stays hidden in the form (it is what is sent to PHP).
 
 | Steps | Expected |
 |---|---|
-| (Optional) Create many categories to see the point: in phpMyAdmin run `INSERT INTO CategorieMateriel (nom_categorie) SELECT CONCAT('Zz test ', seq) FROM seq_1_to_100;` (MariaDB) — delete them afterwards with `DELETE FROM CategorieMateriel WHERE nom_categorie LIKE 'Zz test %';` | 100 more categories in the lists |
-| Type `IRRIGATION` in « Rechercher une catégorie… » | List shows only « Irrigation », and it is **selected automatically** (single match) |
-| Type `recolte` (no accent) | « Récolte » is found (accents and capitals are ignored) |
-| Type `xyz` | List shows « Aucun résultat » |
-| Type `trac` then press **Enter** | The first match (« Tracteurs ») is selected, the form is **not** submitted |
-| Clear the search box | All options come back, the current choice is kept |
-| Type in « Rechercher un propriétaire… » (admin add form) | Owners filtered by name or email |
-| Disable JavaScript and reload | No search box, normal dropdowns: the form still works |
+| (Optional) Create many categories to see the point: in phpMyAdmin run `INSERT INTO CategorieMateriel (nom_categorie) SELECT CONCAT('Zz test ', seq) FROM seq_1_to_100;` (MariaDB) — delete them afterwards with `DELETE FROM CategorieMateriel WHERE nom_categorie LIKE 'Zz test %';` | 100 more categories in the dropdowns |
+| Click the **Catégorie** button | Panel opens under it, the cursor is already in « Rechercher une catégorie… », the current choice is in bold |
+| Type `recolte` (no accent) | Only « Récolte » is listed, the matching letters are highlighted (accents and capitals are ignored) |
+| Type `xyz` | « Aucun résultat » |
+| Click an option | The button shows it, the panel closes |
+| Keyboard: focus the button, press **↓**, type `irr`, press **↓ / ↑** to move, **Enter** | The highlighted option is chosen; Enter does **not** submit the form |
+| Open the panel and press **Échap**, or click outside | Panel closes, nothing changes |
+| Submit the form with no category | Red border on the button + « Choisissez une catégorie valide. » under it (JS), the button gets the focus |
+| Add an item with a category chosen this way | Saved with that category |
+| Filter bar: choose a category this way → **Filtrer** | List filtered on that category, the button keeps showing it |
+| Disable JavaScript and reload | Normal native dropdowns, the forms still work |
 
 ### 3.4 Validation (JS, then PHP with JS disabled)
 | Input | Expected message |
@@ -200,7 +203,7 @@ Log in as **Farmer A** and open **Farmer — my equipment**.
 | Log in as **Farmer B** and add `Charrue 3 socs` in the first category | Accepted (the rule is per owner) |
 
 ### 4.4 Search, filters, sort
-Same steps as §3.2 (no owner filter here). Only A's items ever appear. The category dropdowns have the same search box as §3.3 bis.
+Same steps as §3.2 (no owner filter here). Only A's items ever appear. The category dropdowns are the same custom dropdowns as §3.3 bis. The category buttons above the form only show categories where the farmer has equipment.
 
 ### 4.5 Edit and delete
 | Steps | Expected |
@@ -210,6 +213,26 @@ Same steps as §3.2 (no owner filter here). Only A's items ever appear. The cate
 | **Supprimer** → popup → **Supprimer** | « Matériel supprimé. » |
 
 ---
+
+## 4bis. Responsive layout and usability
+
+Use the browser's device mode: `F12` → device icon (`Ctrl+Shift+M`), then pick a phone (≈ 375 px), a tablet (≈ 768 px) and a desktop width. Test the farmer page and the two admin pages.
+
+| Width | Steps | Expected |
+|---|---|---|
+| All | Scroll sideways | Never possible: the page always fits the screen width |
+| Phone | Open the page | Stats in one row of 3 (admin: 2 × 2), category buttons scroll sideways, the **Ajouter du matériel** panel is folded, the list shows **one card per item** (label on the left, value on the right, Modifier / Supprimer buttons full width). Broken items have a red left edge |
+| Phone | Tap the gold / green **Ajouter** button at the top | The add panel unfolds, the page scrolls to it and the first field gets the focus |
+| Phone | Submit the add form with errors while JS is disabled | After the reload the panel is **open** with the PHP errors visible |
+| Phone | Use **Trier par** | Sorting works without the column headers (hidden on phone) |
+| Tablet | Open the page | The add panel is folded; when opened its fields are in 2 columns. The list is a table, Modifier / Supprimer are icon buttons (tooltip on hover) |
+| Desktop | Open the page | Add form on the left, stays visible while scrolling (sticky); filters on one row; full table with text buttons |
+| All | Change **Catégorie**, **État**, **Propriétaire** or **Trier par** in the filter bar | The list updates right away (no need to click **Filtrer**; the button stays for the text search and without JS) |
+| All | Click a column header | Sorted, arrow ▲ / ▼; **Trier par** shows the same order |
+| All | Filters that match nothing | Empty-state box with a **Réinitialiser les filtres** button |
+| Admin | Click the **En panne** / **En réparation** / **Catégories** stat cards | Opens the list filtered on that condition / the categories page |
+| Admin | Type in a category description | Live counter `n / 255` under the field |
+| Admin | Edit pages | « ← Retour » link at the top, title shows the item name, the owner note is shown on equipment edit |
 
 ## 5. Security tests
 

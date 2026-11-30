@@ -232,4 +232,3 @@ Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|
 - Drones, forum and plantes have no Model / Controller / View yet (matériel and énergie are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
 - `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
 - Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.
-- `Views/includes/navbar.php`: the home link is computed as `index.php` when `$basePath` is not `''`, which is wrong for pages in `Views/<module>/` (`$basePath = '../'`).

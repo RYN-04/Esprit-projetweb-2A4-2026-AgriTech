@@ -45,17 +45,17 @@ New columns (added for the business rules, migration file `migration_materiel.sq
 
 - [x] **B1 — Planning** — `ROADMAP.md`, `RULES.md` updated with the teacher's validation requirements.
   `docs(materiel): add roadmap and validation rules`
-- [ ] **B2 — Schema** — merge all migrations into `schema.sql` (check), add the 2 new columns, `migration_materiel.sql`, categories in `seed.sql`, `docs/diagram.md` updated.
+- [x] **B2 — Schema** — merge all migrations into `schema.sql` (check), add the 2 new columns, `migration_materiel.sql`, categories in `seed.sql`, `docs/diagram.md` updated.
   `feat(db): update schema with migrations and materiel columns`
-- [ ] **B3 — Models + Controllers** — `Models/CategorieMateriel.php`, `Models/Materiel.php`, `Controllers/CategorieMaterielController.php`, `Controllers/MaterielController.php` (CRUD, joins, filters, validation, business rules).
+- [x] **B3 — Models + Controllers** — `Models/CategorieMateriel.php`, `Models/Materiel.php`, `Controllers/CategorieMaterielController.php`, `Controllers/MaterielController.php` (CRUD, joins, filters, validation, business rules).
   `feat(materiel): add models and controllers`
-- [ ] **B4 — Back Office** — `Views/admin/admin_materiel/`: categories (list + add + edit + delete), all equipment (list + filters + sort + edit + delete), sidebar link.
+- [x] **B4 — Back Office** — `Views/admin/admin_materiel/`: categories (list + add + edit + delete), all equipment (list + filters + sort + edit + delete), sidebar link.
   `feat(materiel): add back office CRUD for categories and equipment`
-- [ ] **B5 — Front Office** — `Views/materiel/`: my equipment (stats, filters, sort, add, edit, delete).
+- [x] **B5 — Front Office** — `Views/materiel/`: my equipment (stats, filters, sort, add, edit, delete).
   `feat(materiel): add front office CRUD for farmer equipment`
-- [ ] **B6 — Client-side validation** — `Views/materiel/materiel.js` (same rules as PHP) on every form + CSS.
+- [x] **B6 — Client-side validation** — `Views/materiel/materiel.js` (same rules as PHP) on every form + CSS.
   `feat(materiel): add JS validation`
-- [ ] **B7 — Tests + docs** — `docs/tests-materiel.md`, browser tests (JS on / JS off / forged POST), README, ARCHITECTURE, PROJECT updated.
+- [x] **B7 — Tests + docs** — `docs/tests-materiel.md`, browser tests (JS on / JS off / forged POST), README, ARCHITECTURE, PROJECT updated.
   `docs(materiel): add test checklist and update docs`
 
 ## 4. Files

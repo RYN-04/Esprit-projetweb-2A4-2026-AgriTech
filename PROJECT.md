@@ -39,7 +39,9 @@ The Back Office adds `Views/admin/dashboard.php` and user management (`Views/adm
 - ✅ CSS themes for both interfaces, logo, UI script (`main.js`).
 - ✅ `config.php` (PDO connection) and `schema.sql` (all 12 tables).
 - ✅ `User` Model and `UserController`, `DashboardController`.
-- 🕓 The five business modules have no Model / Controller / View yet.
+- ✅ Matériel module: `CategorieMateriel` + `Materiel` Models/Controllers, Back Office (`Views/admin/admin_materiel/`) and Front Office (`Views/materiel/`) CRUD, JS + PHP validation, business rules (see `ROADMAP.md`).
+- ✅ Énergie module (see `docs/tests-energie.md`).
+- 🕓 Drones, Forum and Plantes have no Model / Controller / View yet.
 - 🕓 Module pages: menu links are already wired and activate when each module's entry file is created (see `ARCHITECTURE.md` §4.3).
 
 ## 5. Deliverable for the validation session

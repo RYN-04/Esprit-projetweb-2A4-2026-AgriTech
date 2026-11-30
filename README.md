@@ -23,7 +23,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
-- 🚜 **Matériel agricole**: farm equipment by category and condition
+- 🚜 **Matériel agricole**: the farmer's own equipment (add / edit / delete), grouped by category, with condition and purchase date; search, filters, sort, per-category counts and a broken-equipment alert
 - ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
@@ -32,6 +32,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Back Office (administrator — olive, sage & beige theme)
 - 📊 Dashboard
 - 👥 **Complete user management**: CRUD, roles, search/filter, access control
+- **Matériel**: equipment categories CRUD (a used category cannot be deleted) and all farmers' equipment (search, filters by category / condition / owner, sort, add for a farmer, edit, delete)
 - Module administration: drones, matériel, énergie (shared energy sources; categories are fixed: Durable / Non durable), forum (moderation), plantes
 
 ### Cross-cutting
@@ -113,6 +114,8 @@ If your MySQL setup differs, edit these values locally and do not commit them.
 | Login | http://localhost/web/AgriTech/Views/login.php |
 | Sign-up | http://localhost/web/AgriTech/Views/register.php |
 | Back Office (dashboard) | http://localhost/web/AgriTech/Views/admin/dashboard.php |
+| Matériel (farmer) | http://localhost/web/AgriTech/Views/materiel/materiel.php |
+| Matériel (admin) | http://localhost/web/AgriTech/Views/admin/admin_materiel/materiels.php |
 
 ## 🔑 Test accounts
 

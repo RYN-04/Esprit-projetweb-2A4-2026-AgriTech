@@ -52,14 +52,17 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     │   ├── js/main.js             UI only: mobile menu, scroll reveal
     │   └── img/logo.png
     ├── drones/drones.php            🕓  module entry pages — see §4.3
-    ├── materiel/materiel.php        🕓
+    ├── materiel/                    ✅  Matériel (farmer): materiel.php (list + add), edit.php, delete.php,
+    │                                    includes/{init,helpers,form}.php, materiel.css, materiel.js (JS validation)
     ├── energie/installations.php    🕓
     ├── forum/forum.php              🕓
     ├── plantes/plantes.php          🕓
     ├── 403.php                      ✅  access denied page
     ├── includes/security.php        ✅  CSRF + access guards (included by session.php)
     ├── includes/validation.php      ✅  shared PHP validation for admin forms
-    └── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut
+    ├── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut
+    └── admin/admin_materiel/        ✅  Matériel (admin): categories, categorie_edit, categorie_delete,
+                                         materiels, materiel_edit, materiel_delete
 ```
 
 ## 3. Responsibilities per layer
@@ -208,9 +211,25 @@ Full diagram (PK, FK, 1-N and N-N relationships, data dictionary): [`docs/diagra
 
 ✅ = implemented.
 
+## 7bis. Matériel module (detail)
+
+Two entities linked by a join: `CategorieMateriel` (1) ⟶ (N) `Materiel`. Business rules RM1–RM8 are listed in `ROADMAP.md` §2; tests in `docs/tests-materiel.md`.
+
+| Action | Page | Controller method | Allowed for |
+|---|---|---|---|
+| List categories with item counts (LEFT JOIN + GROUP BY) | `Views/admin/admin_materiel/categories.php` | `CategorieMaterielController::listCategories` | `admin` |
+| Add / edit a category (unique name) | `categories.php`, `categorie_edit.php` | `validate`, `addCategorie`, `updateCategorie` | `admin` |
+| Delete a category (refused if used, POST + CSRF) | `categorie_delete.php` | `deleteCategorie` | `admin` |
+| List all equipment (JOIN category + owner, filters, sort, stats) | `Views/admin/admin_materiel/materiels.php` | `MaterielController::listMateriels`, `getStats`, `listOwners` | `admin` |
+| Add for a farmer / edit (owner unchanged) / delete | `materiels.php`, `materiel_edit.php`, `materiel_delete.php` | `validate`, `addMateriel`, `updateMateriel`, `deleteMateriel` | `admin` |
+| My equipment (JOIN category, filters, sort, stats) + add | `Views/materiel/materiel.php` | `listMateriels($me)`, `getStats($me)`, `addMateriel` | logged in (own data) |
+| Edit / delete my equipment (owner in the `WHERE`) | `Views/materiel/edit.php`, `delete.php` | `getMaterielForUser`, `updateMateriel(…, $me)`, `deleteMateriel(…, $me)` | owner only |
+
+Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|filtre"`), same rules and messages as the Controllers.
+
 ## 8. Known gaps in the current code
 
-- The five business modules (drones, matériel, énergie, forum, plantes) have no Model / Controller / View yet. The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
+- Drones, forum and plantes have no Model / Controller / View yet (matériel and énergie are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
 - `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
 - Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.
 - `Views/includes/navbar.php`: the home link is computed as `index.php` when `$basePath` is not `''`, which is wrong for pages in `Views/<module>/` (`$basePath = '../'`).

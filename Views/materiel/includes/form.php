@@ -5,7 +5,7 @@ $owners = $owners ?? null;
 ?>
 <?php if ($owners !== null): ?>
   <label>Propriétaire
-    <select name="id_user" data-label="Le propriétaire" class="<?= matInvalid($errors, 'id_user') ?>">
+    <select name="id_user" data-searchable="Rechercher un propriétaire…" class="<?= matInvalid($errors, 'id_user') ?>">
       <option value="">Choisir…</option>
       <?php foreach ($owners as $o): ?>
         <option value="<?= (int) $o['id_user'] ?>" <?= $values['id_user'] === (string) $o['id_user'] ? 'selected' : '' ?>><?= e($o['prenom'] . ' ' . $o['nom'] . ' (' . $o['email'] . ')') ?></option>
@@ -19,7 +19,7 @@ $owners = $owners ?? null;
   <?= matError($errors, 'nom') ?>
 </label>
 <label>Catégorie
-  <select name="id_categorie" class="<?= matInvalid($errors, 'id_categorie') ?>">
+  <select name="id_categorie" data-searchable="Rechercher une catégorie…" class="<?= matInvalid($errors, 'id_categorie') ?>">
     <option value="">Choisir…</option>
     <?php foreach ($categories as $c): ?>
       <option value="<?= (int) $c['id_categorie'] ?>" <?= $values['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>

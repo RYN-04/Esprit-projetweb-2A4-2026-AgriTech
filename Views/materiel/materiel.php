@@ -102,7 +102,7 @@ $stats = $controller->getStats($me);
               <input type="search" name="q" maxlength="150" placeholder="Nom du matériel" value="<?= e($filters['q']) ?>">
             </label>
             <label>Catégorie
-              <select name="id_categorie">
+              <select name="id_categorie" data-searchable="Rechercher…">
                 <option value="">Toutes</option>
                 <?php foreach ($categories as $c): ?>
                   <option value="<?= (int) $c['id_categorie'] ?>" <?= $filters['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>

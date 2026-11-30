@@ -161,8 +161,8 @@ InnoDB, `utf8mb4`, `INT UNSIGNED AUTO_INCREMENT` primary keys. `ON DELETE CASCAD
 | **User** | `id_user` PK, `nom`, `prenom`, `email` (unique), `password` (hash), `role` ENUM(`admin`,`agriculteur`), `statut` ENUM(`actif`,`inactif`, default `actif`) — *`statut` added to the original diagram for enable/disable* |
 | **MissionDrone** | `id_mission` PK, `id_user` FK, `id_drone` FK, `date_mission`, `zone`, `statut` |
 | **Drone** | `id_drone` PK, `nom_drone`, `modele`, `etat` |
-| **Materiel** | `id_materiel` PK, `id_user` FK, `id_categorie` FK, `nom`, `etat` |
-| **CategorieMateriel** | `id_categorie` PK, `nom_categorie` (unique) |
+| **Materiel** | `id_materiel` PK, `id_user` FK, `id_categorie` FK, `nom`, `etat` (whitelist), `date_acquisition` |
+| **CategorieMateriel** | `id_categorie` PK, `nom_categorie` (unique), `description` (nullable) |
 | **Production_Consommation** | `id_pc` PK, `id_user` FK, `id_energie` FK, `type_operation` ENUM(`Production`,`Consommation`), `quantite` DECIMAL(10,2) (kWh), `date_operation` |
 | **Energie** | `id_energie` PK, `id_user` FK (nullable: NULL = shared source created by an admin), `id_categorie` FK, `nom_energie`, `type` |
 | **Categorie_Energie** | `id_categorie` PK, `nom_categorie` (unique) |

@@ -85,8 +85,12 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    ```bash
    C:/xampp/mysql/bin/mysql -u root < schema.sql
    ```
-   Then import `seed.sql` (admin account + energy categories and sources).
-   **Database already installed before the Énergie module?** Import `migration_energie.sql` once (adds `quantite` and `Energie.id_user`) instead of re-running `schema.sql`, then add the energy rows of `seed.sql` if needed.
+   Then import `seed.sql` (admin account + equipment categories, energy categories and sources).
+   `schema.sql` already contains every migration. **Database installed before a module was added?** Import only the missing migration(s) once instead of re-running `schema.sql` (no data is deleted):
+   - `migration_energie.sql` — `Production_Consommation.quantite`, `Energie.id_user`
+   - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
+   - `migration_face_id.sql` — `User.face_descriptor`
+   - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
 
 ## ⚙️ Configuration
 

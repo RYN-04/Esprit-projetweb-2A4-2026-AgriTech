@@ -1,5 +1,8 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
+-- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
+-- migration_photo_demande.sql, migration_materiel.sql). Those files are only for a database
+-- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
   CHARACTER SET utf8mb4
@@ -73,16 +76,18 @@ CREATE TABLE MissionDrone (
 CREATE TABLE CategorieMateriel (
   id_categorie  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nom_categorie VARCHAR(100) NOT NULL,
+  description   VARCHAR(255) NULL COMMENT 'optional short description',
   PRIMARY KEY (id_categorie),
   UNIQUE KEY uq_catmat_nom (nom_categorie)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Materiel (
-  id_materiel  INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_user      INT UNSIGNED NOT NULL,
-  id_categorie INT UNSIGNED NOT NULL,
-  nom          VARCHAR(150) NOT NULL,
-  etat         VARCHAR(50)  NOT NULL,
+  id_materiel      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_user          INT UNSIGNED NOT NULL,
+  id_categorie     INT UNSIGNED NOT NULL,
+  nom              VARCHAR(150) NOT NULL,
+  etat             VARCHAR(50)  NOT NULL COMMENT 'Neuf | Bon état | Usé | En panne | En réparation (checked in PHP + JS)',
+  date_acquisition DATE         NOT NULL COMMENT 'purchase date, not in the future (checked in PHP + JS)',
   PRIMARY KEY (id_materiel),
   KEY idx_materiel_user (id_user),
   KEY idx_materiel_cat (id_categorie),

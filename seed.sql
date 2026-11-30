@@ -8,6 +8,20 @@ VALUES ('Admin', 'Test', 'admin@agritech.tn',
         'admin', 'actif');
 
 -- ---------------------------------------------------------------
+-- Module Materiel : categories (gerees par l'admin) + exemples pour le compte admin
+-- ---------------------------------------------------------------
+INSERT INTO CategorieMateriel (nom_categorie, description) VALUES
+  ('Tracteurs',             'Tracteurs et engins de traction'),
+  ('Outils de travail du sol', 'Charrues, herses, cultivateurs'),
+  ('Irrigation',            'Pompes, goutte-à-goutte, arroseurs'),
+  ('Récolte',               'Moissonneuses, ramasseuses, faucheuses'),
+  ('Petit outillage',       'Outils manuels et petit matériel');
+
+INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition) VALUES
+  ((SELECT id_user FROM User WHERE email = 'admin@agritech.tn'), (SELECT id_categorie FROM CategorieMateriel WHERE nom_categorie = 'Tracteurs'),  'Tracteur John Deere 5075E', 'Bon état', '2021-03-15'),
+  ((SELECT id_user FROM User WHERE email = 'admin@agritech.tn'), (SELECT id_categorie FROM CategorieMateriel WHERE nom_categorie = 'Irrigation'), 'Pompe solaire 2 kW',        'En panne', '2019-06-01');
+
+-- ---------------------------------------------------------------
 -- Module Energie : donnees de reference (categories + sources)
 -- ---------------------------------------------------------------
 INSERT INTO Categorie_Energie (nom_categorie) VALUES ('Durable'), ('Non durable');

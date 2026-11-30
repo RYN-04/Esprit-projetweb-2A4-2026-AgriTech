@@ -1,6 +1,6 @@
 # AgriTech — Database diagram
 
-Source of truth: [`schema.sql`](../schema.sql). 13 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
+Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 13 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
 
 ![AgriTech database diagram](images/database.png)
 
@@ -61,13 +61,15 @@ erDiagram
     CATEGORIEMATERIEL {
         int id_categorie PK
         varchar nom_categorie UK
+        varchar description "nullable"
     }
     MATERIEL {
         int id_materiel PK
         int id_user FK
         int id_categorie FK
         varchar nom
-        varchar etat
+        varchar etat "Neuf | Bon état | Usé | En panne | En réparation"
+        date date_acquisition "not in the future"
     }
     CATEGORIE_ENERGIE {
         int id_categorie PK
@@ -167,6 +169,17 @@ None.
 | `password` | VARCHAR(255) | | `password_hash()` output, never plain text |
 | `role` | ENUM('admin','agriculteur') | | Default `agriculteur` |
 | `statut` | ENUM('actif','inactif') | | Default `actif`; `inactif` = cannot log in |
+| `photo` | VARCHAR(255) NULL | | Profile picture file name (`Views/uploads/avatars/`), NULL = none |
+| `face_descriptor` | TEXT NULL | | Face ID: JSON array of 128 numbers (no image stored), NULL = not enrolled |
+
+### DemandeFermeture
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_demande` | INT UNSIGNED | PK | Identifier |
+| `id_user` | INT UNSIGNED | FK → User | User asking to close their account |
+| `description` | TEXT | | Reason given by the user |
+| `date_demande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
+| `statut` | ENUM('en_attente','traitee') | | Default `en_attente` |
 
 ### Drone
 | Column | SQL type | Key | Description |
@@ -190,7 +203,8 @@ None.
 | Column | SQL type | Key | Description |
 |---|---|---|---|
 | `id_categorie` | INT UNSIGNED | PK | Identifier |
-| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name |
+| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name (unique, case-insensitive check in PHP) |
+| `description` | VARCHAR(255) NULL | | Short description (optional) |
 
 ### Materiel
 | Column | SQL type | Key | Description |
@@ -198,8 +212,9 @@ None.
 | `id_materiel` | INT UNSIGNED | PK | Identifier |
 | `id_user` | INT UNSIGNED | FK → User | Owner |
 | `id_categorie` | INT UNSIGNED | FK → CategorieMateriel | Category |
-| `nom` | VARCHAR(150) | | Equipment name |
-| `etat` | VARCHAR(50) | | Condition |
+| `nom` | VARCHAR(150) | | Equipment name (unique per owner and category, checked in PHP) |
+| `etat` | VARCHAR(50) | | Condition — whitelist: `Neuf`, `Bon état`, `Usé`, `En panne`, `En réparation` |
+| `date_acquisition` | DATE | | Purchase date (not in the future, not before 1950) |
 
 ### Categorie_Energie
 | Column | SQL type | Key | Description |

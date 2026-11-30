@@ -28,7 +28,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$categories = $controller->listCategories();
+$search = matParam($_GET, 'q');
+[$sort, $dir] = matSort();
+$categories = $controller->listCategories(null, $sort, $dir, $search);
+$sortFilters = ['q' => $search]; // gardés par les liens de tri des en-têtes
+$currentOrder = $sort !== '' ? $sort . '-' . $dir : '';
 
 [$message, $erreur] = matFlash(
     ['ajoutee' => 'Catégorie ajoutée.', 'modifiee' => 'Catégorie modifiée.', 'supprimee' => 'Catégorie supprimée.'],
@@ -89,17 +93,47 @@ $totalMateriels = array_sum(array_map(fn ($c) => (int) $c['nb_materiels'], $cate
             </details>
 
             <section class="mat-list" aria-label="Liste des catégories">
+              <form method="get" action="categories.php" class="mat-filters mat-filters-compact" novalidate data-materiel-form="filtre" role="search">
+                <label class="mat-filter-search">
+                  <span class="mat-sr">Rechercher</span>
+                  <span class="mat-input-icon"><?= matIcon('search') ?>
+                    <input type="search" name="q" maxlength="150" placeholder="Rechercher une catégorie…" value="<?= e($search) ?>">
+                  </span>
+                </label>
+                <label>Trier par
+                  <select name="ordre">
+                    <option value="">Par défaut</option>
+                    <?php foreach (matCategorySortChoices() as $value => $label): ?>
+                      <option value="<?= e($value) ?>" <?= $currentOrder === $value ? 'selected' : '' ?>><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                </label>
+                <div class="mat-filter-buttons">
+                  <button type="submit">Filtrer</button>
+                  <?php if ($search !== '' || $currentOrder !== ''): ?><a class="reset" href="categories.php">Réinitialiser</a><?php endif; ?>
+                </div>
+              </form>
+
               <p class="mat-count"><?= count($categories) ?> catégorie<?= count($categories) > 1 ? 's' : '' ?> · <?= $totalMateriels ?> matériel<?= $totalMateriels > 1 ? 's' : '' ?></p>
               <?php if (count($categories) === 0): ?>
                 <div class="mat-empty-state">
                   <span class="mat-empty-icon"><?= matIcon('tag') ?></span>
-                  <p>Aucune catégorie. Ajoutez-en une pour que les agriculteurs puissent enregistrer leur matériel.</p>
+                  <?php if ($search !== ''): ?>
+                    <p>Aucune catégorie ne correspond à « <?= e($search) ?> ».</p>
+                    <a class="button outline" href="categories.php">Réinitialiser la recherche</a>
+                  <?php else: ?>
+                    <p>Aucune catégorie. Ajoutez-en une pour que les agriculteurs puissent enregistrer leur matériel.</p>
+                  <?php endif; ?>
                 </div>
               <?php else: ?>
                 <div class="mat-table-wrap">
                   <table class="mat-table mat-responsive">
                     <thead>
-                      <tr><th scope="col">Catégorie</th><th scope="col">Description</th><th scope="col" class="num">Matériels</th><th scope="col" class="num">En panne</th><th scope="col"><span class="mat-sr">Actions</span></th></tr>
+                      <tr>
+                        <th scope="col"><?= matSortLink('Catégorie', 'nom', $sort, $dir, $sortFilters) ?></th>
+                        <th scope="col">Description</th>
+                        <th scope="col" class="num"><?= matSortLink('Matériels', 'materiels', $sort, $dir, $sortFilters) ?></th>
+                        <th scope="col" class="num"><?= matSortLink('En panne', 'panne', $sort, $dir, $sortFilters) ?></th><th scope="col"><span class="mat-sr">Actions</span></th></tr>
                     </thead>
                     <tbody>
                       <?php foreach ($categories as $c): ?>

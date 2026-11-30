@@ -60,7 +60,8 @@ function matSortChoices(bool $withOwner = false): array
         'date_acquisition-desc' => 'Plus récent',
         'date_acquisition-asc'  => 'Plus ancien',
         'categorie-asc'         => 'Catégorie',
-        'etat-asc'              => 'État',
+        'etat-asc'              => 'État (neuf → en panne)',
+        'etat-desc'             => "État (en panne d'abord)",
     ];
     if ($withOwner) {
         $choices['proprietaire-asc'] = 'Propriétaire';
@@ -86,6 +87,18 @@ function matIcon(string $name): string
     ];
     return '<svg class="mat-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
          . ($paths[$name] ?? '') . '</svg>';
+}
+
+// Choix « Trier par » de la liste des catégories (admin)
+function matCategorySortChoices(): array
+{
+    return [
+        'nom-asc'        => 'Nom (A → Z)',
+        'nom-desc'       => 'Nom (Z → A)',
+        'materiels-desc' => 'Plus de matériels',
+        'materiels-asc'  => 'Moins de matériels',
+        'panne-desc'     => 'Plus de pannes',
+    ];
 }
 
 // Lien d'en-tête de colonne triable : garde les filtres, inverse le sens si la colonne est déjà triée

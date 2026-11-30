@@ -1,6 +1,6 @@
 # Tests manuels — module Matériel (CategorieMateriel ⟶ Materiel)
 
-Prérequis : `schema.sql` + `seed.sql` importés (ou `migration_materiel.sql` sur une base existante), 1 admin (`admin@agritech.tn`) et 2 agriculteurs (A et B) créés via l'inscription.
+Prérequis : `schema.sql` + `seed.sql` importés (ou `migration_materiel.sql` sur une base existante), comptes de test de `seed.sql` : admin `admin@agritech.tn`, agriculteurs A = `sami@agritech.tn` et B = `leila@agritech.tn` (voir README, « Test accounts »).
 Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](guide-tests-materiel.md).
 ✅ = testé sur XAMPP le 30/11/2026 (navigateur + requêtes forgées).
 

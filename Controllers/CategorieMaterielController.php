@@ -55,9 +55,17 @@ class CategorieMaterielController
     // CRUD
     // ===============================================================
 
+    // Sortable columns: URL key => SQL expression (never put user input in ORDER BY)
+    private const SORT_COLUMNS = [
+        'nom'       => 'c.nom_categorie',
+        'materiels' => 'nb_materiels',
+        'panne'     => 'nb_en_panne',
+    ];
+
     // All categories with the number of equipment items using them (LEFT JOIN: empty categories too).
     // $idUser = null: count every item (admin). Otherwise: count only this farmer's items.
-    public function listCategories(?int $idUser = null): array
+    // $q: search in the name and the description. Default order: name A → Z.
+    public function listCategories(?int $idUser = null, string $sort = '', string $dir = 'asc', string $q = ''): array
     {
         $join = 'LEFT JOIN Materiel m ON m.id_categorie = c.id_categorie';
         $params = [];
@@ -65,11 +73,22 @@ class CategorieMaterielController
             $join .= ' AND m.id_user = :moi';
             $params['moi'] = $idUser;
         }
+        $where = '';
+        $q = trim($q);
+        if ($q !== '') {
+            $where = ' WHERE c.nom_categorie LIKE :q OR c.description LIKE :q2';
+            $params['q'] = '%' . $q . '%';
+            $params['q2'] = '%' . $q . '%';
+        }
+        $orderBy = 'c.nom_categorie ASC';
+        if (isset(self::SORT_COLUMNS[$sort])) {
+            $orderBy = self::SORT_COLUMNS[$sort] . ' ' . ($dir === 'desc' ? 'DESC' : 'ASC') . ', c.nom_categorie ASC';
+        }
         $sql = 'SELECT c.id_categorie, c.nom_categorie, c.description, COUNT(m.id_materiel) AS nb_materiels,
-                       SUM(m.etat = \'En panne\') AS nb_en_panne
-                FROM CategorieMateriel c ' . $join . '
+                       COALESCE(SUM(m.etat = \'En panne\'), 0) AS nb_en_panne
+                FROM CategorieMateriel c ' . $join . $where . '
                 GROUP BY c.id_categorie, c.nom_categorie, c.description
-                ORDER BY c.nom_categorie';
+                ORDER BY ' . $orderBy;
         $query = config::getConnexion()->prepare($sql);
         $query->execute($params);
         return $query->fetchAll();

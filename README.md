@@ -86,7 +86,7 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    ```bash
    C:/xampp/mysql/bin/mysql -u root < schema.sql
    ```
-   Then import `seed.sql` (admin account + equipment categories, energy categories and sources).
+   Then import `seed.sql` (the [test accounts](#-test-accounts) + sample equipment, categories, energy sources and records).
    `schema.sql` already contains every migration. **Database installed before a module was added?** Import only the missing migration(s) once instead of re-running `schema.sql` (no data is deleted):
    - `migration_energie.sql` — `Production_Consommation.quantite`, `Energie.id_user`
    - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
@@ -119,12 +119,28 @@ If your MySQL setup differs, edit these values locally and do not commit them.
 
 ## 🔑 Test accounts
 
-No test accounts yet: they will be provided in `seed.sql` once authentication is implemented.
+Created by `seed.sql` (local test values only; passwords are stored hashed with `password_hash()`):
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | _to fill in_ | _to fill in_ |
-| Farmer | _to fill in_ | _to fill in_ |
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| Admin | `admin@agritech.tn` | `Admin1234` | Back Office; owns 1 equipment item |
+| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 equipment items (1 broken), a private energy source, energy records |
+| Farmer | `leila@agritech.tn` | `Farmer1234` | 4 equipment items (1 under repair), energy records |
+| Farmer (inactive) | `karim@agritech.tn` | `Farmer1234` | Status `inactif`: login is refused; has a pending account-closing request (dashboard notification) |
+
+### Reset the database
+
+Deletes **all** data, then rebuilds the tables and the demo data above. Run from the project folder (works in PowerShell and cmd):
+
+```powershell
+C:\xampp\mysql\bin\mysql -u root -e "source schema.sql"
+```
+
+```powershell
+C:\xampp\mysql\bin\mysql -u root -e "source seed.sql"
+```
+
+Or in phpMyAdmin: **Import** `schema.sql`, then **Import** `seed.sql`.
 
 ## 🔒 Security
 

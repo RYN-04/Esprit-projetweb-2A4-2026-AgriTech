@@ -20,7 +20,8 @@ class MaterielController
     private const SORT_COLUMNS = [
         'nom'              => 'm.nom',
         'categorie'        => 'c.nom_categorie',
-        'etat'             => 'm.etat',
+        // condition order (best to worst), not alphabetical — fixed SQL, no user input
+        'etat'             => "FIELD(m.etat, 'Neuf', 'Bon état', 'Usé', 'En réparation', 'En panne')",
         'date_acquisition' => 'm.date_acquisition',
         'proprietaire'     => 'u.nom',
     ];

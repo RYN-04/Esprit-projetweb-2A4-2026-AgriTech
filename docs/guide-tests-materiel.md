@@ -17,7 +17,7 @@ Each test gives the **steps** and the **expected result**. The short checklist v
 | Account | How to get it |
 |---|---|
 | **Admin** | `admin@agritech.tn` / `Admin1234` (from `seed.sql`) |
-| **Farmer A** and **Farmer B** | Log in as admin → **Utilisateurs** → **+ Ajouter un utilisateur** → role `agriculteur`, status `actif`. Create two (e.g. `a@test.tn`, `b@test.tn`). Sign-up via `register.php` also works but needs a webcam for Face ID. |
+| **Farmer A** and **Farmer B** | `sami@agritech.tn` and `leila@agritech.tn` / `Farmer1234` (from `seed.sql`, already have equipment). `karim@agritech.tn` is an **inactive** farmer (login refused). Other accounts: admin → **Utilisateurs** → **+ Ajouter un utilisateur** (sign-up via `register.php` needs a webcam for Face ID). |
 
 Tip: use a normal window for the admin and a **private window** for the farmer, so both sessions stay open at the same time.
 
@@ -55,6 +55,15 @@ Open **Admin — categories**.
 |---|---|
 | Look at the table | Each category shows name, description (or —), **Matériels** = number of items in it (all farmers), **En panne** = how many of them are broken. Empty categories are listed with 0 |
 | Click a number in the **Matériels** column | Opens the equipment list filtered on that category |
+
+### 2.1 bis Search and sort the categories
+| Steps | Expected |
+|---|---|
+| Type `pompe` in « Rechercher une catégorie… » → **Filtrer** | Only « Irrigation » (the search also looks in the descriptions) |
+| Click the **Catégorie**, **Matériels** or **En panne** column header | Sorted ascending (▲), click again → descending (▼); the search is kept |
+| **Trier par** → « Plus de matériels » / « Plus de pannes » / « Nom (Z → A) » | The list is re-ordered right away; the header shows the matching arrow |
+| Open `categories.php?tri=x;drop&ordre=1;--` | Normal list (A → Z), no error: unknown sort values are ignored |
+| **Réinitialiser** | Back to all categories, A → Z |
 
 ### 2.2 Add a category
 | Steps | Expected |
@@ -118,7 +127,8 @@ Open **Admin — equipment**.
 | Filter **État** = En panne | Only broken items |
 | Filter **Propriétaire** = Farmer A | Only A's items (list contains only users who own equipment) |
 | Combine several filters | All filters apply together |
-| Click a column header (Matériel, Catégorie, État, Acquis le, Propriétaire) | Sorted ascending, arrow ▲; click again → descending ▼. Filters are kept |
+| Click a column header (Matériel, Catégorie, État, Acquis le, Propriétaire) | Sorted ascending, arrow ▲; click again → descending ▼. Filters are kept. **État** sorts by condition (Neuf → Bon état → Usé → En réparation → En panne), not alphabetically |
+| **Trier par** → « État (en panne d'abord) » | Broken equipment first |
 | **Réinitialiser** | Back to the full list |
 
 ### 3.3 Add equipment for a farmer

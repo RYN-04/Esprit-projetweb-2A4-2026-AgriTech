@@ -103,6 +103,12 @@ a.mat-stat:hover { border-color: var(--primary); transform: translateY(-2px); }
 .mat-filters .mat-combo { margin-top: 6px; }
 .mat-filters .mat-combo-btn { padding: 10px 40px 10px 14px; border-radius: 10px; font-size: .95rem; min-height: 44px; }
 
+/* filtres réduits (catégories admin : recherche + tri) : une seule ligne quand il y a la place */
+@container mat (min-width: 761px) {
+  .mat-filters-compact { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px) auto; }
+  .mat-filters-compact .mat-filter-search { grid-column: auto; align-self: end; }
+}
+
 /* ---------- liste ---------- */
 .mat-count { margin: 0 0 10px; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .mat-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); margin-bottom: 24px; }

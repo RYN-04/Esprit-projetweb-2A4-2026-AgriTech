@@ -4,8 +4,22 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/../Controllers/UserController.php';
 
+// Déjà connecté : pas besoin de voir la page de connexion
+if (isset($_SESSION['id_user'])) {
+    header('Location: ' . homeUrlForRole($_SESSION['role'] ?? ''));
+    exit;
+}
+
 $pageTitle = 'Connexion - AgriTech';
 $currentPage = 'login';
+
+// Message affiché si la session a expiré (voir session.php)
+$timeout = !empty($_SESSION['timeout']);
+unset($_SESSION['timeout']);
+
+// Protection contre les essais répétés : 5 erreurs => blocage de 5 minutes
+const MAX_TENTATIVES = 5;
+const DUREE_BLOCAGE = 300;
 
 $errors = [];
 $email = '';
@@ -14,39 +28,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
-    // Server-side validation (same rules as validation.js)
-    if ($email === '') {
-        $errors['email'] = "L'email est obligatoire.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = 'Adresse email invalide.';
-    }
-    if ($password === '') {
-        $errors['password'] = 'Le mot de passe est obligatoire.';
-    }
+    if (!csrfCheck()) {
+        $errors['login'] = 'Requête invalide. Rechargez la page et réessayez.';
+    } elseif (($_SESSION['login_bloque_jusqua'] ?? 0) > time()) {
+        $minutes = (int) ceil(($_SESSION['login_bloque_jusqua'] - time()) / 60);
+        $errors['login'] = 'Trop de tentatives. Réessayez dans ' . $minutes . ' minute(s).';
+    } else {
+        // Server-side validation (same rules as validation.js)
+        if ($email === '') {
+            $errors['email'] = "L'email est obligatoire.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'Adresse email invalide.';
+        }
+        if ($password === '') {
+            $errors['password'] = 'Le mot de passe est obligatoire.';
+        }
 
-    if (empty($errors)) {
-        $userController = new UserController();
-        $user = $userController->getUserByEmail($email);
+        if (empty($errors)) {
+            $userController = new UserController();
+            $user = $userController->getUserByEmail($email);
 
-        // Same message for "unknown email" and "wrong password" (don't reveal which one)
-        if ($user === null || !password_verify($password, $user['password'])) {
-            $errors['login'] = 'Email ou mot de passe incorrect.';
-        } elseif ($user['statut'] !== 'actif') {
-            $errors['login'] = 'Votre compte est désactivé. Contactez un administrateur.';
-        } else {
-            // New session id after login (protection against session fixation)
-            session_regenerate_id(true);
-            $_SESSION['id_user'] = (int) $user['id_user'];
-            $_SESSION['nom'] = $user['nom'];
-            $_SESSION['prenom'] = $user['prenom'];
-            $_SESSION['role'] = $user['role'];
-
-            if ($user['role'] === 'admin') {
-                header('Location: admin/dashboard.php');
+            // Same message for "unknown email" and "wrong password" (don't reveal which one)
+            if ($user === null || !password_verify($password, $user['password'])) {
+                $errors['login'] = 'Email ou mot de passe incorrect.';
+                $_SESSION['login_echecs'] = ($_SESSION['login_echecs'] ?? 0) + 1;
+                if ($_SESSION['login_echecs'] >= MAX_TENTATIVES) {
+                    $_SESSION['login_bloque_jusqua'] = time() + DUREE_BLOCAGE;
+                    $_SESSION['login_echecs'] = 0;
+                }
+            } elseif ($user['statut'] !== 'actif') {
+                $errors['login'] = 'Votre compte est désactivé. Contactez un administrateur.';
             } else {
-                header('Location: ../index.php');
+                loginUser($user); // helper de security.php (partagé avec login_face.php)
+
+                header('Location: ' . homeUrlForRole($user['role']));
+                exit;
             }
-            exit;
         }
     }
 }
@@ -60,6 +77,7 @@ function e(string $value): string
 <html lang="fr">
   <head>
     <?php require_once __DIR__ . '/includes/head.php'; ?>
+    <script src="assets/js/face.js" defer></script>
     <script src="assets/js/validation.js" defer></script>
   </head>
   <body>
@@ -82,10 +100,14 @@ function e(string $value): string
         <?php if (isset($_GET['deconnecte'])): ?>
           <p class="alert success">Vous êtes déconnecté.</p>
         <?php endif; ?>
+        <?php if ($timeout): ?>
+          <p class="alert error">Session expirée après 30 minutes d'inactivité. Reconnectez-vous.</p>
+        <?php endif; ?>
         <?php if (isset($errors['login'])): ?>
           <p class="alert error"><?= e($errors['login']) ?></p>
         <?php endif; ?>
         <form method="post" action="login.php" novalidate data-validate>
+          <?= csrfField() ?>
           <label>Email
             <input type="email" name="email" value="<?= e($email) ?>" data-required data-email data-label="L'email" class="<?= isset($errors['email']) ? 'invalid' : '' ?>">
             <?php if (isset($errors['email'])): ?><span class="field-error"><?= e($errors['email']) ?></span><?php endif; ?>
@@ -96,6 +118,12 @@ function e(string $value): string
           </label>
           <button type="submit">Se connecter</button>
         </form>
+        <div class="face-or"><span>ou</span></div>
+        <button type="button" class="face-btn" id="face-login-btn" data-csrf="<?= e(csrfToken()) ?>" data-url="login_face.php">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M12 10v4h-1M9 16c1.5 1.2 4.5 1.2 6 0"/></svg>
+          Se connecter avec Face ID
+        </button>
+        <p class="face-status" id="face-login-status" role="status" aria-live="polite"></p>
         <p class="alt">Pas de compte ? <a href="register.php">Inscription</a></p>
       </section>
     </main>

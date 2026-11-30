@@ -55,7 +55,7 @@ Principle: **user management is split across the 5 members** (so everyone has tr
 
 ## C — Admin user management + Énergie
 
-- **C1 — Users list** (`Views/users/users.php`, admin only, Back Office layout + sidebar `$currentPage = 'users'`)
+- **C1 — Users list** (`Views/admin/admin_users/users.php`, admin only, Back Office layout + sidebar `$currentPage = 'users'`)
   - Table: nom, prénom, email, rôle, actions.
   - Search (nom/prénom/email), filter by role, sort by column — all through prepared queries (sort column from a whitelist).
 - **C2 — Add / edit user** (`addUser.php`, `editUser.php`)
@@ -104,7 +104,7 @@ Principle: **user management is split across the 5 members** (so everyone has tr
 - [ ] Fresh install from `README.md` works (clone, import `schema.sql` + `seed.sql`, open the URL).
 - [ ] Sign-up with invalid data → JS errors in the browser; with JS disabled → PHP errors; values kept. Valid → account created with a hashed password.
 - [ ] Login wrong password → generic error; farmer → Front Office; admin → dashboard; disabled account → refused.
-- [ ] Farmer opening `Views/admin/dashboard.php` or `Views/users/users.php` → refused.
+- [ ] Farmer opening `Views/admin/dashboard.php` or `Views/admin/admin_users/users.php` → refused.
 - [ ] Visitor opening a module page → redirected to login.
 - [ ] Inactivity timeout logs the user out; logout destroys the session.
 - [ ] Admin: list / search / filter / sort / add / edit role / enable-disable / delete users; cannot delete, demote or disable themselves.

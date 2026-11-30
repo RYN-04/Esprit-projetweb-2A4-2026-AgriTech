@@ -29,15 +29,17 @@ University group project at **Esprit School of Engineering**, built in **PHP fol
 | **Forum agricole** | `Views/forum/` | Publications (text + image) and comments between farmers |
 | **Plantes et traitements** | `Views/plantes/` | The user's plants and their treatments (date, status) |
 
-The Back Office adds `Views/admin/dashboard.php` and user management (`Views/users/users.php`).
+The Back Office adds `Views/admin/dashboard.php` and user management (`Views/admin/admin_users/users.php`).
 
 ## 4. Current state (what exists)
 
-- ✅ Front Office shell: home page (`index.php`), login and sign-up pages (static prototypes), shared head/navbar/footer.
-- ✅ Back Office shell: dashboard with sample figures, side menu.
+- ✅ Front Office: home page, sign-up, login (with lock after 5 failures), logout, profile and password change, shared head/navbar/footer, 403 page.
+- ✅ Back Office: dashboard with real counts, side menu, user management (add, edit, delete, search, role/status filter, sort, enable/disable).
+- ✅ Security: secure session cookie, 30 min inactivity timeout, CSRF on all POST forms, role guards (`requireRole`).
 - ✅ CSS themes for both interfaces, logo, UI script (`main.js`).
 - ✅ `config.php` (PDO connection) and `schema.sql` (all 12 tables).
-- 🕓 `Models/` and `Controllers/` are empty: no module, no authentication yet.
+- ✅ `User` Model and `UserController`, `DashboardController`.
+- 🕓 The five business modules have no Model / Controller / View yet.
 - 🕓 Module pages: menu links are already wired and activate when each module's entry file is created (see `ARCHITECTURE.md` §4.3).
 
 ## 5. Deliverable for the validation session
@@ -88,13 +90,19 @@ Related rules:
 |---|:-:|:-:|:-:|
 | Sign up / log in | ✅ | — | — |
 | Use the 5 modules (own data) | ❌ | ✅ | ✅ |
-| Edit own profile / password | ❌ | ✅ | ✅ |
+| Edit own profile / change own password (`Views/profile.php`) | ❌ | ✅ | ✅ |
 | Access the Back Office (`Views/admin/`) | ❌ | ❌ | ✅ |
 | CRUD on all users, change roles, enable/disable accounts | ❌ | ❌ | ✅ |
 | Manage reference data (equipment categories, drones, energy categories…) | ❌ | ❌ | ✅ |
+| Add / edit / delete own energy sources (private to the farmer; admin's sources are shared) | ❌ | ✅ | ✅ |
 | Moderate forum (delete any post/comment) | ❌ | ❌ | ✅ |
 
 > An admin must not be able to delete, demote or disable themselves, and the last admin cannot be removed.
+
+Final rules (D3):
+- Admin pages (`Views/admin/*`) check `$_SESSION['role'] === 'admin'` server-side and redirect everyone else to the login page. Admin links are also hidden from farmers in the navbar.
+- A farmer can only change their own `nom`, `prenom`, `email` and password. The role and status are never editable from the profile page.
+- An admin cannot remove their own admin role, and the last admin cannot be demoted (`UserController::countAdmins()`, checked in `edit.php`).
 
 ## 7. Tech stack
 
@@ -108,7 +116,7 @@ Related rules:
 
 | Member | Module / Responsibility | Folder | Branch |
 |---|---|---|---|
-| _to fill in_ | User management | `Views/users/`, login/register | `feature/users` |
+| _to fill in_ | User management | `Views/admin/admin_users/`, login/register | `feature/users` |
 | _to fill in_ | Drones | `Views/drones/` | `feature/drones` |
 | _to fill in_ | Matériel | `Views/materiel/` | `feature/materiel` |
 | _to fill in_ | Énergie | `Views/energie/` | `feature/energie` |

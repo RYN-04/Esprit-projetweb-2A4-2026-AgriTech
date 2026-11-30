@@ -36,8 +36,28 @@ $homeHref = $logoBase === '' ? '../index.php' : 'index.php';
       <?php if ($_SESSION['role'] === 'admin'): ?>
         <a href="<?= $logoBase ?>admin/dashboard.php">Administration</a>
       <?php endif; ?>
-      <span class="nav-user">Bonjour, <?= htmlspecialchars($_SESSION['prenom'], ENT_QUOTES, 'UTF-8') ?></span>
-      <a href="<?= $logoBase ?>logout.php" class="nav-cta">Déconnexion</a>
+      <details class="user-menu">
+        <summary aria-label="Mon compte" title="Mon compte">
+          <?php if (!empty($_SESSION['photo'])): ?>
+            <img class="nav-avatar" src="<?= $logoBase ?>uploads/avatars/<?= htmlspecialchars(basename($_SESSION['photo']), ENT_QUOTES, 'UTF-8') ?>" alt="" width="32" height="32">
+          <?php else: ?>
+            <span class="nav-avatar nav-avatar-initial" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($_SESSION['prenom'], 0, 1)), ENT_QUOTES, 'UTF-8') ?></span>
+          <?php endif; ?>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <ul class="user-list">
+          <li>
+            <a href="<?= $logoBase ?>profile.php" class="<?= navActive('profile', $currentPage) ?>" title="Mon profil" aria-label="Mon profil">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="<?= $logoBase ?>logout.php" class="logout" title="Déconnexion" aria-label="Déconnexion">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            </a>
+          </li>
+        </ul>
+      </details>
     <?php else: ?>
       <a href="<?= $logoBase ?>login.php" class="<?= navActive('login', $currentPage) ?>">Connexion</a>
       <a href="<?= $logoBase ?>register.php" class="nav-cta <?= navActive('register', $currentPage) ?>">Inscription</a>

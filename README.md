@@ -24,7 +24,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
 - 🚜 **Matériel agricole**: farm equipment by category and condition
-- ⚡ **Énergie**: energy production and consumption tracking
+- ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
 - 👤 Sign-up, login, profile, password change
@@ -32,7 +32,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Back Office (administrator — olive, sage & beige theme)
 - 📊 Dashboard
 - 👥 **Complete user management**: CRUD, roles, search/filter, access control
-- Module administration: drones, matériel, énergie, forum (moderation), plantes
+- Module administration: drones, matériel, énergie (shared energy sources; categories are fixed: Durable / Non durable), forum (moderation), plantes
 
 ### Cross-cutting
 - Role management and per-role authorization — two roles (details: [`PROJECT.md`](PROJECT.md) §6):
@@ -85,6 +85,8 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    ```bash
    C:/xampp/mysql/bin/mysql -u root < schema.sql
    ```
+   Then import `seed.sql` (admin account + energy categories and sources).
+   **Database already installed before the Énergie module?** Import `migration_energie.sql` once (adds `quantite` and `Energie.id_user`) instead of re-running `schema.sql`, then add the energy rows of `seed.sql` if needed.
 
 ## ⚙️ Configuration
 

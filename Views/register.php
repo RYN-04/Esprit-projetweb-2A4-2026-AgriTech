@@ -4,12 +4,19 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/../Controllers/UserController.php';
 
+// Déjà connecté : pas besoin de s'inscrire
+if (isset($_SESSION['id_user'])) {
+    header('Location: ' . homeUrlForRole($_SESSION['role'] ?? ''));
+    exit;
+}
+
 $pageTitle = 'Inscription - AgriTech';
 $currentPage = 'register';
 
 $userController = new UserController();
 $errors = [];
 $old = ['nom' => '', 'prenom' => '', 'email' => ''];
+$faceJson = ''; // visage déjà capturé (gardé si le formulaire est renvoyé avec une erreur)
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 1. Read and clean the inputs
@@ -49,9 +56,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['password2'] = 'Les mots de passe ne correspondent pas.';
     }
 
+    // Face ID obligatoire : 128 nombres valides, et visage pas déjà utilisé par un autre compte
+    $faceDescriptor = $userController->parseFaceDescriptor((string) ($_POST['face_descriptor'] ?? ''));
+    if (trim((string) ($_POST['face_descriptor'] ?? '')) === '') {
+        $errors['face'] = "Le Face ID est obligatoire : enregistrez votre visage.";
+    } elseif ($faceDescriptor === null) {
+        $errors['face'] = 'Visage invalide. Enregistrez-le à nouveau.';
+    } elseif ($userController->faceExists($faceDescriptor)) {
+        $errors['face'] = 'Ce visage est déjà associé à un compte.';
+        $faceDescriptor = null;
+    }
+    if ($faceDescriptor !== null) {
+        $faceJson = json_encode($faceDescriptor);
+    }
+
+    if (!csrfCheck()) {
+        $errors['csrf'] = 'Requête invalide. Rechargez la page et réessayez.';
+    }
+
     // 3. No error: create the account (role is always "agriculteur" here)
     if (empty($errors)) {
-        $user = new User(null, $old['nom'], $old['prenom'], $old['email'], $password);
+        $user = new User(null, $old['nom'], $old['prenom'], $old['email'], $password, 'agriculteur', 'actif', null, $faceJson);
         $userController->addUser($user);
         header('Location: login.php?inscrit=1');
         exit;
@@ -69,6 +94,7 @@ function e(string $value): string
   <head>
     <?php require_once __DIR__ . '/includes/head.php'; ?>
     <script src="assets/js/validation.js" defer></script>
+    <script src="assets/js/face.js" defer></script>
   </head>
   <body>
     <?php require_once __DIR__ . '/includes/navbar.php'; ?>
@@ -84,7 +110,11 @@ function e(string $value): string
       <section class="auth-card">
         <h1>Inscription</h1>
         <p class="lead">Rejoignez la plateforme AgriTech.</p>
+        <?php if (isset($errors['csrf'])): ?>
+          <p class="alert error"><?= e($errors['csrf']) ?></p>
+        <?php endif; ?>
         <form method="post" action="register.php" novalidate data-validate>
+          <?= csrfField() ?>
           <label>Nom
             <input type="text" name="nom" value="<?= e($old['nom']) ?>" data-required data-min="2" data-max="100" data-letters data-label="Le nom" class="<?= isset($errors['nom']) ? 'invalid' : '' ?>">
             <?php if (isset($errors['nom'])): ?><span class="field-error"><?= e($errors['nom']) ?></span><?php endif; ?>
@@ -105,6 +135,13 @@ function e(string $value): string
             <input type="password" name="password2" data-required data-match="password" data-label="La confirmation" class="<?= isset($errors['password2']) ? 'invalid' : '' ?>">
             <?php if (isset($errors['password2'])): ?><span class="field-error"><?= e($errors['password2']) ?></span><?php endif; ?>
           </label>
+          <div class="face-block">
+            <p><strong>Face ID (obligatoire)</strong><br>Enregistrez votre visage avec la caméra : vous pourrez ensuite vous connecter sans mot de passe. Seule une empreinte numérique est conservée, jamais la photo.</p>
+            <input type="hidden" id="face_descriptor" name="face_descriptor" value="<?= e($faceJson) ?>" data-required data-label="Le Face ID">
+            <?php if (isset($errors['face'])): ?><span class="field-error"><?= e($errors['face']) ?></span><?php endif; ?>
+            <button type="button" class="face-btn" data-face-capture data-target="#face_descriptor" data-status="#face-status" data-title="Enregistrer mon visage">Enregistrer mon visage</button>
+            <p class="face-status<?= $faceJson !== '' ? ' ok' : '' ?>" id="face-status" role="status" aria-live="polite"><?= $faceJson !== '' ? '✔ Visage enregistré.' : '' ?></p>
+          </div>
           <button type="submit">Créer le compte</button>
         </form>
         <p class="alt">Déjà inscrit ? <a href="login.php">Connexion</a></p>

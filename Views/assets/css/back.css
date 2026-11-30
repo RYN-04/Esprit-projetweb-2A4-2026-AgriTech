@@ -41,3 +41,21 @@ h1, h2, h3 { color: var(--dark); letter-spacing: -.02em; }
 
 footer.site-footer { background: var(--dark); }
 footer.site-footer .sub { color: var(--sage); }
+
+/* Notifications (demandes de fermeture de compte) */
+.notif-panel { margin-bottom: 24px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid #c0392b; border-radius: 18px; padding: 20px 24px; box-shadow: 0 2px 8px rgba(40, 54, 24, .06); }
+.notif-panel h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 1.1rem; }
+.notif-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #c0392b; color: #fff; font-size: .78rem; font-weight: 700; }
+.notif-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--border); }
+.notif-item:first-of-type { border-top: 0; }
+.notif-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--sage); }
+.notif-avatar.initial { display: inline-grid; place-items: center; font-weight: 700; color: var(--dark); }
+.notif-body { flex: 1; min-width: 0; }
+.notif-body strong { color: var(--dark); }
+.notif-body small { display: block; color: var(--muted); }
+.notif-body p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notif-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.notif-actions form { margin: 0; }
+.notif-actions a, .notif-actions button { display: inline-flex; padding: 7px 16px; border: 0; border-radius: 999px; font: 600 .85rem var(--font, inherit); text-decoration: none; cursor: pointer; width: auto; margin: 0; background: var(--primary); color: #fff; }
+.notif-actions a.secondary { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage); }
+.notif-actions a.secondary:hover { background: var(--primary); color: #fff; }

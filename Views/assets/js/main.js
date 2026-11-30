@@ -26,3 +26,9 @@ document.addEventListener('DOMContentLoaded', function () {
     io.observe(el);
   });
 });
+
+// Menu utilisateur : se ferme quand on clique en dehors
+document.addEventListener('click', function (e) {
+  var menu = document.querySelector('.user-menu[open]');
+  if (menu && !menu.contains(e.target)) { menu.removeAttribute('open'); }
+});

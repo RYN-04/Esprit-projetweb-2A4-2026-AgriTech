@@ -11,6 +11,8 @@ class User
     private string $password;
     private string $role;
     private string $statut;
+    private ?string $photo;
+    private ?string $faceDescriptor;
 
     public function __construct(
         ?int $idUser,
@@ -19,7 +21,9 @@ class User
         string $email,
         string $password,
         string $role = 'agriculteur',
-        string $statut = 'actif'
+        string $statut = 'actif',
+        ?string $photo = null,
+        ?string $faceDescriptor = null
     ) {
         $this->idUser = $idUser;
         $this->nom = $nom;
@@ -28,6 +32,8 @@ class User
         $this->password = $password;
         $this->role = $role;
         $this->statut = $statut;
+        $this->photo = $photo;
+        $this->faceDescriptor = $faceDescriptor;
     }
 
     public function getIdUser(): ?int
@@ -93,5 +99,25 @@ class User
     public function setStatut(string $statut): void
     {
         $this->statut = $statut;
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
+    }
+
+    public function setPhoto(?string $photo): void
+    {
+        $this->photo = $photo;
+    }
+
+    public function getFaceDescriptor(): ?string
+    {
+        return $this->faceDescriptor;
+    }
+
+    public function setFaceDescriptor(?string $faceDescriptor): void
+    {
+        $this->faceDescriptor = $faceDescriptor;
     }
 }

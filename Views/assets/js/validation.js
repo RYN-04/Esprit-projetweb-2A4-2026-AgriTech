@@ -8,6 +8,7 @@
 //
 // Rules: data-required, data-email, data-min / data-max (length),
 //        data-match="<name of the other field>", data-letters (letters, spaces, - and ').
+//        Files (<input type="file">): data-accept="image/jpeg,image/png" and data-maxsize="<bytes>".
 
 function showFieldError(input, message) {
   input.classList.add('invalid');
@@ -29,6 +30,16 @@ function checkField(input, form) {
 
   if (input.hasAttribute('data-required') && value === '') {
     return label + ' est obligatoire.';
+  }
+  if (input.type === 'file' && input.files && input.files.length > 0) {
+    var file = input.files[0];
+    if (input.dataset.accept && input.dataset.accept.split(',').indexOf(file.type) === -1) {
+      return 'Format non accepté (JPG, PNG ou WebP uniquement).';
+    }
+    if (input.dataset.maxsize && file.size > Number(input.dataset.maxsize)) {
+      return "L'image est trop lourde (2 Mo maximum).";
+    }
+    return '';
   }
   if (value === '') {
     return '';

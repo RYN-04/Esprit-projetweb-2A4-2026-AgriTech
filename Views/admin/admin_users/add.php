@@ -2,12 +2,10 @@
 // PAGE : formulaire pour AJOUTER un utilisateur
 
 require_once __DIR__ . '/../../includes/session.php';
+require_once __DIR__ . '/../../includes/validation.php';
 
-// Seul l'admin a le droit d'etre ici
-if (!isset($_SESSION['id_user']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../../login.php');
-    exit;
-}
+// Seul l'admin a le droit d'etre ici (sinon : login ou page 403)
+requireRole('admin');
 
 $pageTitle = 'Ajouter un utilisateur - AgriTech';
 $currentPage = 'users';
@@ -23,6 +21,7 @@ $role = 'agriculteur';
 $statut = 'actif';
 
 // Messages d'erreur (vides au depart)
+$erreur_csrf = '';
 $erreur_nom = '';
 $erreur_prenom = '';
 $erreur_email = '';
@@ -30,28 +29,28 @@ $erreur_password = '';
 
 // Quand on clique sur "Ajouter", le formulaire est envoye ici (methode POST)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nom = trim($_POST['nom']);
-    $prenom = trim($_POST['prenom']);
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
-    $role = $_POST['role'];
-    $statut = $_POST['statut'];
+    $nom = trim($_POST['nom'] ?? '');
+    $prenom = trim($_POST['prenom'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $password = $_POST['password'] ?? '';
+    $role = $_POST['role'] ?? '';
+    $statut = $_POST['statut'] ?? '';
 
     $ok = true;   // devient false des qu'il y a une erreur
 
-    if ($nom === '') {
-        $erreur_nom = 'Le nom est obligatoire.';
-        $ok = false;
-    } elseif (strlen($nom) < 2) {
-        $erreur_nom = 'Le nom doit contenir au moins 2 caractères.';
+    // Jeton CSRF obligatoire
+    if (!csrfCheck()) {
+        $erreur_csrf = 'Requête invalide. Rechargez la page et réessayez.';
         $ok = false;
     }
 
-    if ($prenom === '') {
-        $erreur_prenom = 'Le prénom est obligatoire.';
+    $erreur_nom = validateName($nom, 'Le nom');
+    if ($erreur_nom !== '') {
         $ok = false;
-    } elseif (strlen($prenom) < 2) {
-        $erreur_prenom = 'Le prénom doit contenir au moins 2 caractères.';
+    }
+
+    $erreur_prenom = validateName($prenom, 'Le prénom');
+    if ($erreur_prenom !== '') {
         $ok = false;
     }
 
@@ -97,7 +96,7 @@ function e($texte)
 <html lang="fr">
   <head>
     <?php require_once __DIR__ . '/../includes/head.php'; ?>
-    <link rel="stylesheet" href="users.css">
+    <link rel="stylesheet" href="users.css?v=<?= @filemtime(__DIR__ . '/users.css') ?>">
     <script src="users.js" defer></script>
   </head>
   <body>
@@ -117,7 +116,11 @@ function e($texte)
           <div class="page-header"><h1>Ajouter un utilisateur</h1><p>Créez un nouveau compte.</p></div>
 
           <section class="form-card">
+            <?php if ($erreur_csrf !== '') { ?>
+              <p class="alert error"><?= e($erreur_csrf) ?></p>
+            <?php } ?>
             <form method="post" action="add.php" novalidate onsubmit="return validerFormulaire()">
+              <?= csrfField() ?>
 
               <label>Nom
                 <input type="text" id="nom" name="nom" value="<?= e($nom) ?>">

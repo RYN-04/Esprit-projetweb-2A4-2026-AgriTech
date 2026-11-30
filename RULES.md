@@ -11,7 +11,7 @@ If the docs and the code disagree, trust the code and point out the mismatch to 
 The user handles Git personally: the work is graded on traceable individual contributions on GitHub.
 
 - ❌ By default, **never** run `git commit`, `git push`, `git add`, `git merge`, `git rebase`, `git reset`, `git checkout -b`, `git stash`, `git tag`, and never create or delete a branch or Pull Request.
-- ✅ **Exception**: when the user explicitly asks in chat ("commit", "push"…), you may do exactly what was asked (`add`, `commit`, create a branch, `push`) — nothing more, and only for that request.
+- ✅ **Exception**: when the user explicitly asks in chat ("commit", "push"…), you may do exactly what was asked (`add`, `commit`, create a branch, `push`) — nothing more, and only for that request. If the user asks to "commit and push after each part", commit and push each finished batch of the roadmap on the current branch (only the files of that batch).
 - ❌ Never use `--force` or `--no-verify`, never rewrite history, never merge into `main` / `develop` without being asked.
 - ✅ Read-only commands are always allowed: `git status`, `git diff`, `git log`, `git branch` (list).
 - ✅ When a task is finished, **suggest** at the end of your reply:
@@ -72,6 +72,19 @@ Every form (sign-up, login, profile, password, admin forms, every module form) *
 Both sides check the same rules. JS validation never replaces PHP validation (it can be bypassed). Show errors next to the fields and keep the entered values.
 A task that adds or changes a form is not done until both validations exist and have been tested (JS errors in the browser, and PHP errors with JS disabled or a forged request).
 `Views/assets/js/main.js` is UI only (mobile menu, scroll animations): put form validation in a separate script.
+
+## 5bis. Graded validation — CRUD & business rules (teacher's mail)
+
+Every member's module must show, at the validation session:
+
+1. **CRUD of two entities linked by a join** (e.g. `CategorieMateriel` 1-N `Materiel`): create, read (list with `JOIN`), update, delete — for **both** entities.
+2. The features work in **both interfaces**: Back Office (`Views/admin/…`, admin) **and** Front Office (`Views/<module>/`, farmer).
+3. **Input validation** on every form, JavaScript **and** PHP (§5), checking that the data is valid and consistent (foreign keys exist, whitelists, dates, uniqueness).
+4. Forms integrated into the project templates (shared head / navbar / sidebar / footer — no standalone HTML pages).
+5. **Simple business rules** that make sense for the module (e.g. unique names, no deletion of a used category, no future date, owner-only access), listed in the module's roadmap/docs and enforced server-side.
+6. Mandatory technical requirements: MVC, OOP (Model classes used by the Controllers), PDO prepared statements, regular meaningful Git commits, GitHub Project Board up to date.
+
+A module is not ready for validation until all six points are met and tested (see `ROADMAP.md` for the Matériel module).
 
 ## 6. Code conventions
 

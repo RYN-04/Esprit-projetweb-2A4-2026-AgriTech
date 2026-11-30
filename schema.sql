@@ -1,5 +1,8 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
+-- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
+-- migration_photo_demande.sql, migration_materiel.sql). Those files are only for a database
+-- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
   CHARACTER SET utf8mb4
@@ -10,7 +13,7 @@ USE agritech;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS Traitement, Plante, Commentaire, Publication,
   Production_Consommation, Energie, Categorie_Energie,
-  Materiel, CategorieMateriel, MissionDrone, Drone, User;
+  Materiel, CategorieMateriel, MissionDrone, Drone, DemandeFermeture, User;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------
@@ -24,8 +27,22 @@ CREATE TABLE User (
   password VARCHAR(255) NOT NULL COMMENT 'password_hash() output, never plain text',
   role     ENUM('admin','agriculteur') NOT NULL DEFAULT 'agriculteur',
   statut   ENUM('actif','inactif') NOT NULL DEFAULT 'actif' COMMENT 'inactif = cannot log in',
+  photo    VARCHAR(255) NULL COMMENT 'profile picture file name (Views/uploads/avatars/), NULL = none',
+  face_descriptor TEXT NULL COMMENT 'Face ID: JSON array of 128 numbers computed in the browser (no image stored), NULL = not enrolled',
   PRIMARY KEY (id_user),
   UNIQUE KEY uq_user_email (email)
+) ENGINE=InnoDB;
+
+-- Account closing requests (a user explains why; the admin sees it as a notification)
+CREATE TABLE DemandeFermeture (
+  id_demande   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_user      INT UNSIGNED NOT NULL,
+  description  TEXT         NOT NULL,
+  date_demande DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  statut       ENUM('en_attente','traitee') NOT NULL DEFAULT 'en_attente',
+  PRIMARY KEY (id_demande),
+  KEY idx_demande_user (id_user),
+  CONSTRAINT fk_demande_user FOREIGN KEY (id_user) REFERENCES User (id_user) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------
@@ -59,16 +76,18 @@ CREATE TABLE MissionDrone (
 CREATE TABLE CategorieMateriel (
   id_categorie  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   nom_categorie VARCHAR(100) NOT NULL,
+  description   VARCHAR(255) NULL COMMENT 'optional short description',
   PRIMARY KEY (id_categorie),
   UNIQUE KEY uq_catmat_nom (nom_categorie)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Materiel (
-  id_materiel  INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  id_user      INT UNSIGNED NOT NULL,
-  id_categorie INT UNSIGNED NOT NULL,
-  nom          VARCHAR(150) NOT NULL,
-  etat         VARCHAR(50)  NOT NULL,
+  id_materiel      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_user          INT UNSIGNED NOT NULL,
+  id_categorie     INT UNSIGNED NOT NULL,
+  nom              VARCHAR(150) NOT NULL,
+  etat             VARCHAR(50)  NOT NULL COMMENT 'Neuf | Bon état | Usé | En panne | En réparation (checked in PHP + JS)',
+  date_acquisition DATE         NOT NULL COMMENT 'purchase date, not in the future (checked in PHP + JS)',
   PRIMARY KEY (id_materiel),
   KEY idx_materiel_user (id_user),
   KEY idx_materiel_cat (id_categorie),
@@ -88,12 +107,15 @@ CREATE TABLE Categorie_Energie (
 
 CREATE TABLE Energie (
   id_energie   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_user      INT UNSIGNED NULL COMMENT 'NULL = source created by an admin (shared); otherwise private to this farmer',
   id_categorie INT UNSIGNED NOT NULL,
   nom_energie  VARCHAR(100) NOT NULL,
   type         VARCHAR(50)  NOT NULL,
   PRIMARY KEY (id_energie),
+  KEY idx_energie_user (id_user),
   KEY idx_energie_cat (id_categorie),
-  CONSTRAINT fk_energie_cat FOREIGN KEY (id_categorie) REFERENCES Categorie_Energie (id_categorie) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT fk_energie_user FOREIGN KEY (id_user)      REFERENCES User (id_user)                  ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT fk_energie_cat  FOREIGN KEY (id_categorie) REFERENCES Categorie_Energie (id_categorie) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE Production_Consommation (
@@ -101,6 +123,7 @@ CREATE TABLE Production_Consommation (
   id_user        INT UNSIGNED NOT NULL,
   id_energie     INT UNSIGNED NOT NULL,
   type_operation ENUM('Production','Consommation') NOT NULL,
+  quantite       DECIMAL(10,2) NOT NULL COMMENT 'kWh, must be > 0 (checked in PHP + JS)',
   date_operation DATE NOT NULL,
   PRIMARY KEY (id_pc),
   KEY idx_pc_user (id_user),

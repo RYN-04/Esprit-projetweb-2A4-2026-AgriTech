@@ -12,8 +12,8 @@ function sideActive($page, $currentPage) {
 // des que le coequipier cree le fichier.
 $sideModules = [
     'drones'   => ['Gestion des drones agricoles',                '../drones/drones.php',          '<circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/>'],
-    'materiel' => ['Gestion du matériel agricole',                '../materiel/materiel.php',      '<circle cx="7" cy="17" r="3.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.5 17H15.5M7 13.5V8h6l3 5h3.5v3.5M13 8V5h3"/>'],
-    'energie'  => ['Gestion de l’énergie durable et non durable', '../energie/installations.php',  '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>'],
+    'materiel' => ['Gestion du matériel agricole',                'admin_materiel/materiels.php',  '<circle cx="7" cy="17" r="3.5"/><circle cx="18" cy="18" r="2.5"/><path d="M10.5 17H15.5M7 13.5V8h6l3 5h3.5v3.5M13 8V5h3"/>'],
+    'energie'  => ['Gestion de l’énergie durable et non durable', 'admin_energie/energies.php',  '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>'],
     'forum'    => ['Forum agricole',                              '../forum/forum.php',            '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/>'],
     'plantes'  => ['Gestion des plantes et des traitements',      '../plantes/plantes.php',        '<path d="M12 22V10M12 10C12 6 9 3 4 3c0 5 3 7 8 7ZM12 14c0-4 3-7 8-7 0 5-3 7-8 7Z"/>'],
 ];

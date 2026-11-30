@@ -1,6 +1,6 @@
 # AgriTech — Database diagram
 
-Source of truth: [`schema.sql`](../schema.sql). 12 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
+Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 13 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
 
 ![AgriTech database diagram](images/database.png)
 
@@ -18,10 +18,12 @@ erDiagram
     USER ||--o{ PRODUCTION_CONSOMMATION : "records"
     ENERGIE ||--o{ PRODUCTION_CONSOMMATION : "concerns"
     CATEGORIE_ENERGIE ||--o{ ENERGIE : "groups"
+    USER |o--o{ ENERGIE : "creates (private source)"
     USER ||--o{ PUBLICATION : "publishes"
     PUBLICATION ||--o{ COMMENTAIRE : "receives"
     USER ||--o{ COMMENTAIRE : "writes"
     USER ||--o{ PLANTE : "grows"
+    USER ||--o{ DEMANDEFERMETURE : "requests closing"
     PLANTE ||--o{ TRAITEMENT : "undergoes"
 
     USER {
@@ -32,6 +34,15 @@ erDiagram
         varchar password "password_hash()"
         enum role "admin | agriculteur"
         enum statut "actif | inactif"
+        varchar photo "nullable, file name"
+        text face_descriptor "nullable, 128 numbers (JSON)"
+    }
+    DEMANDEFERMETURE {
+        int id_demande PK
+        int id_user FK
+        text description
+        datetime date_demande
+        enum statut "en_attente | traitee"
     }
     DRONE {
         int id_drone PK
@@ -50,13 +61,15 @@ erDiagram
     CATEGORIEMATERIEL {
         int id_categorie PK
         varchar nom_categorie UK
+        varchar description "nullable"
     }
     MATERIEL {
         int id_materiel PK
         int id_user FK
         int id_categorie FK
         varchar nom
-        varchar etat
+        varchar etat "Neuf | Bon état | Usé | En panne | En réparation"
+        date date_acquisition "not in the future"
     }
     CATEGORIE_ENERGIE {
         int id_categorie PK
@@ -64,6 +77,7 @@ erDiagram
     }
     ENERGIE {
         int id_energie PK
+        int id_user FK "nullable, NULL = shared"
         int id_categorie FK
         varchar nom_energie
         varchar type
@@ -73,6 +87,7 @@ erDiagram
         int id_user FK
         int id_energie FK
         enum type_operation "Production | Consommation"
+        decimal quantite "kWh, > 0"
         date date_operation
     }
     PUBLICATION {
@@ -118,10 +133,12 @@ erDiagram
 | USER | PRODUCTION_CONSOMMATION | `Production_Consommation.id_user` | CASCADE |
 | ENERGIE | PRODUCTION_CONSOMMATION | `Production_Consommation.id_energie` | RESTRICT |
 | CATEGORIE_ENERGIE | ENERGIE | `Energie.id_categorie` | RESTRICT |
+| USER (optional) | ENERGIE | `Energie.id_user` (NULL = shared source) | SET NULL |
 | USER | PUBLICATION | `Publication.id_user` | CASCADE |
 | PUBLICATION | COMMENTAIRE | `Commentaire.id_publication` | CASCADE |
 | USER | COMMENTAIRE | `Commentaire.id_user` | CASCADE |
 | USER | PLANTE | `Plante.id_user` | CASCADE |
+| USER | DEMANDEFERMETURE | `DemandeFermeture.id_user` | CASCADE |
 | PLANTE | TRAITEMENT | `Traitement.id_plante` | CASCADE |
 
 All foreign keys use `ON UPDATE CASCADE`. CASCADE = deleting the parent deletes its rows; RESTRICT = the parent cannot be deleted while rows still use it.
@@ -133,7 +150,7 @@ There is no pure join table: each N-N relationship goes through an **association
 | Relationship | Association table | Extra data |
 |---|---|---|
 | USER N ⟷ N DRONE (a user uses several drones, a drone serves several users) | MISSIONDRONE | `date_mission`, `zone`, `statut` |
-| USER N ⟷ N ENERGIE (a user produces/consumes several energies) | PRODUCTION_CONSOMMATION | `type_operation`, `date_operation` |
+| USER N ⟷ N ENERGIE (a user produces/consumes several energies) | PRODUCTION_CONSOMMATION | `type_operation`, `quantite`, `date_operation` |
 | USER N ⟷ N PUBLICATION (a user comments several publications) | COMMENTAIRE | `contenu`, `date_com` |
 
 ### 2.3 One-to-one (1-1)
@@ -152,6 +169,17 @@ None.
 | `password` | VARCHAR(255) | | `password_hash()` output, never plain text |
 | `role` | ENUM('admin','agriculteur') | | Default `agriculteur` |
 | `statut` | ENUM('actif','inactif') | | Default `actif`; `inactif` = cannot log in |
+| `photo` | VARCHAR(255) NULL | | Profile picture file name (`Views/uploads/avatars/`), NULL = none |
+| `face_descriptor` | TEXT NULL | | Face ID: JSON array of 128 numbers (no image stored), NULL = not enrolled |
+
+### DemandeFermeture
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_demande` | INT UNSIGNED | PK | Identifier |
+| `id_user` | INT UNSIGNED | FK → User | User asking to close their account |
+| `description` | TEXT | | Reason given by the user |
+| `date_demande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
+| `statut` | ENUM('en_attente','traitee') | | Default `en_attente` |
 
 ### Drone
 | Column | SQL type | Key | Description |
@@ -175,7 +203,8 @@ None.
 | Column | SQL type | Key | Description |
 |---|---|---|---|
 | `id_categorie` | INT UNSIGNED | PK | Identifier |
-| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name |
+| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name (unique, case-insensitive check in PHP) |
+| `description` | VARCHAR(255) NULL | | Short description (optional) |
 
 ### Materiel
 | Column | SQL type | Key | Description |
@@ -183,19 +212,21 @@ None.
 | `id_materiel` | INT UNSIGNED | PK | Identifier |
 | `id_user` | INT UNSIGNED | FK → User | Owner |
 | `id_categorie` | INT UNSIGNED | FK → CategorieMateriel | Category |
-| `nom` | VARCHAR(150) | | Equipment name |
-| `etat` | VARCHAR(50) | | Condition |
+| `nom` | VARCHAR(150) | | Equipment name (unique per owner and category, checked in PHP) |
+| `etat` | VARCHAR(50) | | Condition — whitelist: `Neuf`, `Bon état`, `Usé`, `En panne`, `En réparation` |
+| `date_acquisition` | DATE | | Purchase date (not in the future, not before 1950) |
 
 ### Categorie_Energie
 | Column | SQL type | Key | Description |
 |---|---|---|---|
 | `id_categorie` | INT UNSIGNED | PK | Identifier |
-| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name (e.g. durable / non durable) |
+| `nom_categorie` | VARCHAR(100) | UNIQUE | Category name — fixed: `Durable` / `Non durable` |
 
 ### Energie
 | Column | SQL type | Key | Description |
 |---|---|---|---|
 | `id_energie` | INT UNSIGNED | PK | Identifier |
+| `id_user` | INT UNSIGNED NULL | FK → User | Farmer who created the source; NULL = created by an admin (shared with everyone) |
 | `id_categorie` | INT UNSIGNED | FK → Categorie_Energie | Category |
 | `nom_energie` | VARCHAR(100) | | Energy name |
 | `type` | VARCHAR(50) | | Energy type |
@@ -207,6 +238,7 @@ None.
 | `id_user` | INT UNSIGNED | FK → User | Farmer |
 | `id_energie` | INT UNSIGNED | FK → Energie | Energy concerned |
 | `type_operation` | ENUM('Production','Consommation') | | Operation type |
+| `quantite` | DECIMAL(10,2) | | Quantity in kWh (must be > 0) |
 | `date_operation` | DATE | | Operation date |
 
 ### Publication

@@ -1,0 +1,53 @@
+<?php
+// Barre de recherche / filtres / tri de la liste du matériel (agriculteur et admin).
+// Variables attendues : $filters, $categories, $sort, $dir, $action (page cible) ; optionnel : $ownersFilter (admin)
+$ownersFilter = $ownersFilter ?? null;
+$currentOrder = $sort !== '' ? $sort . '-' . $dir : '';
+$hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filters['etat'] !== '' || $filters['id_user'] !== '' || $currentOrder !== '';
+?>
+<form method="get" action="<?= e($action) ?>" class="mat-filters" novalidate data-materiel-form="filtre" role="search">
+  <label class="mat-filter-search">
+    <span class="mat-sr">Rechercher</span>
+    <span class="mat-input-icon"><?= matIcon('search') ?>
+      <input type="search" name="q" maxlength="150" placeholder="Rechercher un matériel…" value="<?= e($filters['q']) ?>">
+    </span>
+  </label>
+  <label>Catégorie
+    <select name="id_categorie" data-searchable="Rechercher…">
+      <option value="">Toutes</option>
+      <?php foreach ($categories as $c): ?>
+        <option value="<?= (int) $c['id_categorie'] ?>" <?= $filters['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <label>État
+    <select name="etat">
+      <option value="">Tous</option>
+      <?php foreach (MaterielController::ETATS as $etat): ?>
+        <option value="<?= e($etat) ?>" <?= $filters['etat'] === $etat ? 'selected' : '' ?>><?= e($etat) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <?php if ($ownersFilter !== null): ?>
+    <label>Propriétaire
+      <select name="id_user" data-searchable="Rechercher…">
+        <option value="">Tous</option>
+        <?php foreach ($ownersFilter as $o): ?>
+          <option value="<?= (int) $o['id_user'] ?>" <?= $filters['id_user'] === (string) $o['id_user'] ? 'selected' : '' ?>><?= e($o['prenom'] . ' ' . $o['nom']) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  <?php endif; ?>
+  <label>Trier par
+    <select name="ordre">
+      <option value="">Par défaut</option>
+      <?php foreach (matSortChoices($ownersFilter !== null) as $value => $label): ?>
+        <option value="<?= e($value) ?>" <?= $currentOrder === $value ? 'selected' : '' ?>><?= e($label) ?></option>
+      <?php endforeach; ?>
+    </select>
+  </label>
+  <div class="mat-filter-buttons">
+    <button type="submit">Filtrer</button>
+    <?php if ($hasFilters): ?><a class="reset" href="<?= e($action) ?>">Réinitialiser</a><?php endif; ?>
+  </div>
+</form>

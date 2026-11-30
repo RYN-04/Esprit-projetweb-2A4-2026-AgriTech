@@ -22,8 +22,11 @@ function validerFormulaire() {
   if (nom === '') {
     afficherErreur('nom', 'Le nom est obligatoire.');
     ok = false;
-  } else if (nom.length < 2) {
-    afficherErreur('nom', 'Le nom doit contenir au moins 2 caractères.');
+  } else if (nom.length < 2 || nom.length > 100) {
+    afficherErreur('nom', 'Le nom doit contenir entre 2 et 100 caractères.');
+    ok = false;
+  } else if (!/^[\p{L} '\-]+$/u.test(nom)) {
+    afficherErreur('nom', 'Le nom ne doit contenir que des lettres.');
     ok = false;
   }
 
@@ -32,17 +35,20 @@ function validerFormulaire() {
   if (prenom === '') {
     afficherErreur('prenom', 'Le prénom est obligatoire.');
     ok = false;
-  } else if (prenom.length < 2) {
-    afficherErreur('prenom', 'Le prénom doit contenir au moins 2 caractères.');
+  } else if (prenom.length < 2 || prenom.length > 100) {
+    afficherErreur('prenom', 'Le prénom doit contenir entre 2 et 100 caractères.');
+    ok = false;
+  } else if (!/^[\p{L} '\-]+$/u.test(prenom)) {
+    afficherErreur('prenom', 'Le prénom ne doit contenir que des lettres.');
     ok = false;
   }
 
-  // Email : doit contenir @ et un point
+  // Email : meme format que cote PHP
   var email = document.getElementById('email').value.trim();
   if (email === '') {
     afficherErreur('email', "L'email est obligatoire.");
     ok = false;
-  } else if (email.indexOf('@') === -1 || email.indexOf('.') === -1) {
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     afficherErreur('email', 'Email invalide.');
     ok = false;
   }
@@ -70,7 +76,4 @@ function validerFormulaire() {
   return ok; // true = on envoie, false = on bloque
 }
 
-// Appelee avant la suppression
-function confirmerSuppression() {
-  return confirm('Voulez-vous supprimer cet utilisateur ?');
-}
+// La confirmation de suppression est geree par assets/js/ui.js (attribut data-confirm du formulaire).

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/../Controllers/UserController.php';
+require_once __DIR__ . '/../Controllers/DemandeFermetureController.php';
 
 // Page réservée aux utilisateurs connectés
 if (!isset($_SESSION['id_user'])) {
@@ -14,6 +15,7 @@ $pageTitle = 'Mon profil - AgriTech';
 $currentPage = 'profile';
 
 $userController = new UserController();
+$demandeController = new DemandeFermetureController();
 $id = (int) $_SESSION['id_user'];
 $user = $userController->getUserById($id);
 
@@ -24,6 +26,10 @@ if (empty($_SESSION['csrf'])) {
 
 $errorsProfile = [];
 $errorsPwd = [];
+$errorPhoto = '';
+$errorFace = '';
+$errorFermeture = '';
+$oldDescription = '';
 $errorCsrf = '';
 $old = ['nom' => $user['nom'], 'prenom' => $user['prenom'], 'email' => $user['email']];
 
@@ -63,6 +69,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: profile.php?ok=profil');
             exit;
         }
+    } elseif (($_POST['action'] ?? '') === 'photo') {
+        // ---- Photo de profil : envoyer / remplacer ----
+        $errorPhoto = $userController->changePhoto($id, $_FILES['photo'] ?? []);
+        if ($errorPhoto === '') {
+            header('Location: profile.php?ok=photo');
+            exit;
+        }
+    } elseif (($_POST['action'] ?? '') === 'face') {
+        // ---- Face ID : enregistrer / remplacer son visage ----
+        $faceDescriptor = $userController->parseFaceDescriptor((string) ($_POST['face_descriptor'] ?? ''));
+        if ($faceDescriptor === null) {
+            $errorFace = 'Visage invalide. Réessayez.';
+        } elseif ($userController->faceExists($faceDescriptor, $id)) {
+            $errorFace = 'Ce visage est déjà associé à un autre compte.';
+        } else {
+            $userController->setFaceDescriptor($id, $faceDescriptor);
+            header('Location: profile.php?ok=face');
+            exit;
+        }
+    } elseif (($_POST['action'] ?? '') === 'photo_delete') {
+        // ---- Photo de profil : retirer ----
+        $userController->removePhoto($id);
+        header('Location: profile.php?ok=photo_supprimee');
+        exit;
+    } elseif (($_POST['action'] ?? '') === 'fermeture') {
+        // ---- Demande de fermeture de compte (notification pour l'admin) ----
+        $oldDescription = trim($_POST['description'] ?? '');
+        $errorFermeture = $demandeController->validateDescription($oldDescription);
+        if ($errorFermeture === '' && $demandeController->hasPending($id)) {
+            $errorFermeture = 'Vous avez déjà une demande en cours de traitement.';
+        }
+        if ($errorFermeture === '') {
+            $demandeController->addDemande(new DemandeFermeture(null, $id, $oldDescription));
+            header('Location: profile.php?ok=demande');
+            exit;
+        }
     } elseif (($_POST['action'] ?? '') === 'password') {
         // ---- D2 : changer le mot de passe ----
         $current = $_POST['current_password'] ?? '';
@@ -94,6 +136,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$demandeEnCours = $demandeController->hasPending($id);
+
 function e(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
@@ -104,6 +148,7 @@ function e(string $value): string
   <head>
     <?php require_once __DIR__ . '/includes/head.php'; ?>
     <script src="assets/js/validation.js" defer></script>
+    <script src="assets/js/face.js" defer></script>
   </head>
   <body>
     <?php require_once __DIR__ . '/includes/navbar.php'; ?>
@@ -117,10 +162,46 @@ function e(string $value): string
           <p class="alert success">Profil mis à jour.</p>
         <?php elseif (($_GET['ok'] ?? '') === 'mdp'): ?>
           <p class="alert success">Mot de passe modifié.</p>
+        <?php elseif (($_GET['ok'] ?? '') === 'photo'): ?>
+          <p class="alert success">Photo de profil mise à jour.</p>
+        <?php elseif (($_GET['ok'] ?? '') === 'face'): ?>
+          <p class="alert success">Face ID enregistré. Vous pouvez maintenant vous connecter avec votre visage.</p>
+        <?php elseif (($_GET['ok'] ?? '') === 'photo_supprimee'): ?>
+          <p class="alert success">Photo de profil supprimée.</p>
+        <?php elseif (($_GET['ok'] ?? '') === 'demande'): ?>
+          <p class="alert success">Votre demande de fermeture de compte a été envoyée à l'administrateur.</p>
         <?php endif; ?>
         <?php if ($errorCsrf !== ''): ?>
           <p class="alert error"><?= e($errorCsrf) ?></p>
         <?php endif; ?>
+
+        <div class="avatar-row">
+          <?php if (!empty($user['photo'])): ?>
+            <img class="avatar-lg" src="uploads/avatars/<?= e(basename($user['photo'])) ?>" alt="Ma photo de profil" width="96" height="96">
+          <?php else: ?>
+            <span class="avatar-lg avatar-initial" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($user['prenom'], 0, 1))) ?></span>
+          <?php endif; ?>
+          <div>
+            <form method="post" action="profile.php" enctype="multipart/form-data" novalidate data-validate class="avatar-form">
+              <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+              <input type="hidden" name="action" value="photo">
+              <label>Photo de profil (JPG, PNG ou WebP, 2 Mo max)
+                <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-required data-accept="image/jpeg,image/png,image/webp" data-maxsize="2097152" data-label="La photo" class="<?= $errorPhoto !== '' ? 'invalid' : '' ?>">
+                <?php if ($errorPhoto !== ''): ?><span class="field-error"><?= e($errorPhoto) ?></span><?php endif; ?>
+              </label>
+              <div class="avatar-actions">
+                <button type="submit">Enregistrer la photo</button>
+              </div>
+            </form>
+            <?php if (!empty($user['photo'])): ?>
+              <form method="post" action="profile.php" class="avatar-actions" data-confirm="Voulez-vous vraiment retirer votre photo de profil ?" data-confirm-label="Retirer">
+                <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+                <input type="hidden" name="action" value="photo_delete">
+                <button type="submit" class="btn-small btn-small-danger">Retirer la photo</button>
+              </form>
+            <?php endif; ?>
+          </div>
+        </div>
 
         <form method="post" action="profile.php" novalidate data-validate>
           <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
@@ -162,6 +243,38 @@ function e(string $value): string
           </label>
           <button type="submit">Changer le mot de passe</button>
         </form>
+      </section>
+
+      <section class="auth-card" style="margin-top:24px">
+        <h1>Face ID</h1>
+        <p class="lead"><?= !empty($user['face_descriptor']) ? 'Face ID activé : vous pouvez vous connecter avec votre visage.' : "Face ID non activé : enregistrez votre visage pour vous connecter sans mot de passe." ?></p>
+        <form method="post" action="profile.php" novalidate>
+          <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+          <input type="hidden" name="action" value="face">
+          <input type="hidden" id="face_descriptor" name="face_descriptor" value="">
+          <button type="button" class="face-btn" data-face-capture data-submit data-target="#face_descriptor" data-status="#face-status" data-title="Enregistrer mon visage"><?= !empty($user['face_descriptor']) ? 'Remplacer mon visage' : 'Enregistrer mon visage' ?></button>
+          <p class="face-status<?= $errorFace !== '' ? ' error' : '' ?>" id="face-status" role="status" aria-live="polite"><?= e($errorFace) ?></p>
+        </form>
+      </section>
+
+      <section class="close-account">
+        <?php if ($demandeEnCours): ?>
+          <p class="hint">Votre demande de fermeture de compte est en cours de traitement par l'administrateur.</p>
+        <?php else: ?>
+          <details <?= $errorFermeture !== '' ? 'open' : '' ?>>
+            <summary class="button btn-small btn-small-danger">Fermer mon compte</summary>
+            <form method="post" action="profile.php" novalidate data-validate>
+              <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+              <input type="hidden" name="action" value="fermeture">
+              <label>Pourquoi souhaitez-vous fermer votre compte ?
+                <textarea name="description" data-required data-min="10" data-max="500" data-label="La description" class="<?= $errorFermeture !== '' ? 'invalid' : '' ?>"><?= e($oldDescription) ?></textarea>
+                <?php if ($errorFermeture !== ''): ?><span class="field-error"><?= e($errorFermeture) ?></span><?php endif; ?>
+              </label>
+              <p class="hint">Votre demande sera envoyée à l'administrateur, qui fermera votre compte.</p>
+              <button type="submit" class="btn-small btn-small-danger">Envoyer la demande</button>
+            </form>
+          </details>
+        <?php endif; ?>
       </section>
     </main>
     <?php require_once __DIR__ . '/includes/footer.php'; ?>

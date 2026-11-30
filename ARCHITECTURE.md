@@ -52,11 +52,17 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     │   ├── js/main.js             UI only: mobile menu, scroll reveal
     │   └── img/logo.png
     ├── drones/drones.php            🕓  module entry pages — see §4.3
-    ├── materiel/materiel.php        🕓
+    ├── materiel/                    ✅  Matériel (farmer): materiel.php (list + add), edit.php, delete.php,
+    │                                    includes/{init,helpers,form}.php, materiel.css, materiel.js (JS validation)
     ├── energie/installations.php    🕓
     ├── forum/forum.php              🕓
     ├── plantes/plantes.php          🕓
-    └── users/users.php              🕓  user management (admin)
+    ├── 403.php                      ✅  access denied page
+    ├── includes/security.php        ✅  CSRF + access guards (included by session.php)
+    ├── includes/validation.php      ✅  shared PHP validation for admin forms
+    ├── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut
+    └── admin/admin_materiel/        ✅  Matériel (admin): categories, categorie_edit, categorie_delete,
+                                         materiels, materiel_edit, materiel_delete
 ```
 
 ## 3. Responsibilities per layer
@@ -99,8 +105,8 @@ class UserController
     }
 }
 
-// Views/users/users.php
-require_once __DIR__ . '/../../Controllers/UserController.php';
+// Views/admin/admin_users/users.php
+require_once __DIR__ . '/../../../Controllers/UserController.php';
 $users = (new UserController())->listUsers();
 ```
 
@@ -141,7 +147,7 @@ Pages in `Views/admin/` start with `require_once __DIR__ . '/../includes/session
 | Énergie | `energie` | `Views/energie/installations.php` |
 | Forum | `forum` | `Views/forum/forum.php` |
 | Plantes | `plantes` | `Views/plantes/plantes.php` |
-| Utilisateurs (admin) | `users` | `Views/users/users.php` |
+| Utilisateurs (admin) | `users` | `Views/admin/admin_users/users.php` |
 
 Per the navbar comment, a module may have its own menu in `Views/<module>/includes/navbar.php`.
 
@@ -149,7 +155,7 @@ Per the navbar comment, a module may have its own menu in `Views/<module>/includ
 
 ## 5. Database (`schema.sql`)
 
-InnoDB, `utf8mb4`, `INT UNSIGNED AUTO_INCREMENT` primary keys. `ON DELETE CASCADE` from `User` to the user's data; `ON DELETE RESTRICT` on reference tables (`Drone`, `CategorieMateriel`, `Categorie_Energie`, `Energie`).
+InnoDB, `utf8mb4`, `INT UNSIGNED AUTO_INCREMENT` primary keys. `ON DELETE CASCADE` from `User` to the user's data; `ON DELETE RESTRICT` on reference tables (`Drone`, `CategorieMateriel`, `Categorie_Energie`, `Energie`; `Energie.id_user` is `SET NULL`).
 
 ### 5.1 Entities and attributes
 
@@ -158,10 +164,10 @@ InnoDB, `utf8mb4`, `INT UNSIGNED AUTO_INCREMENT` primary keys. `ON DELETE CASCAD
 | **User** | `id_user` PK, `nom`, `prenom`, `email` (unique), `password` (hash), `role` ENUM(`admin`,`agriculteur`), `statut` ENUM(`actif`,`inactif`, default `actif`) — *`statut` added to the original diagram for enable/disable* |
 | **MissionDrone** | `id_mission` PK, `id_user` FK, `id_drone` FK, `date_mission`, `zone`, `statut` |
 | **Drone** | `id_drone` PK, `nom_drone`, `modele`, `etat` |
-| **Materiel** | `id_materiel` PK, `id_user` FK, `id_categorie` FK, `nom`, `etat` |
-| **CategorieMateriel** | `id_categorie` PK, `nom_categorie` (unique) |
-| **Production_Consommation** | `id_pc` PK, `id_user` FK, `id_energie` FK, `type_operation` ENUM(`Production`,`Consommation`), `date_operation` |
-| **Energie** | `id_energie` PK, `id_categorie` FK, `nom_energie`, `type` |
+| **Materiel** | `id_materiel` PK, `id_user` FK, `id_categorie` FK, `nom`, `etat` (whitelist), `date_acquisition` |
+| **CategorieMateriel** | `id_categorie` PK, `nom_categorie` (unique), `description` (nullable) |
+| **Production_Consommation** | `id_pc` PK, `id_user` FK, `id_energie` FK, `type_operation` ENUM(`Production`,`Consommation`), `quantite` DECIMAL(10,2) (kWh), `date_operation` |
+| **Energie** | `id_energie` PK, `id_user` FK (nullable: NULL = shared source created by an admin), `id_categorie` FK, `nom_energie`, `type` |
 | **Categorie_Energie** | `id_categorie` PK, `nom_categorie` (unique) |
 | **Publication** | `id_publication` PK, `id_user` FK, `contenu`, `date_pub`, `image` (nullable) |
 | **Commentaire** | `id_commentaire` PK, `id_user` FK, `id_publication` FK, `contenu`, `date_com` |
@@ -182,9 +188,10 @@ Full diagram (PK, FK, 1-N and N-N relationships, data dictionary): [`docs/diagra
 | Prepared queries | Controllers |
 | Password hashing | `UserController` (`password_hash` / `password_verify`) |
 | Roles | Two roles only: `admin` and `agriculteur` (`User.role`, details in `PROJECT.md` §6). Stored in `$_SESSION['role']` at login |
-| Session | `Views/includes/session.php`, included at the top of every page: starts the session and re-reads the user from the database (role/status changes apply without re-login; deleted or `inactif` account = logged out). Task B1 adds the cookie settings and the timeout to this file |
-| Role check | Top of every protected page (`Views/admin/*` = `admin` only, modules = logged in) — shared guard functions still to be created (task B1) |
-| CSRF token | Hidden field in POST forms, checked before calling the Controller |
+| Session | `Views/includes/session.php`, included at the top of every page: starts a secure session (`HttpOnly`, `SameSite=Lax`, `use_strict_mode`), logs out after 30 min of inactivity (`SESSION_TIMEOUT`), and re-reads the user from the database (role/status changes apply without re-login; deleted or `inactif` account = logged out) |
+| Role check | `requireLogin()` / `requireRole('admin')` from `Views/includes/security.php`, one line at the top of every protected page. Visitor → login page, wrong role → `Views/403.php` |
+| CSRF token | `csrfField()` inside every POST form, `csrfCheck()` at the start of the POST handling (both in `security.php`). Used by login, register, profile, admin add / edit / delete / statut |
+| Login brute force | `login.php`: 5 wrong passwords → 5 minutes lock (counted in the session) |
 | Server-side validation | Controllers (or the page, before calling the Controller) |
 | Client-side validation | `Views/assets/js/validation.js` (rules as `data-*` attributes on the inputs) |
 | XSS escaping | Views (`htmlspecialchars`) |
@@ -196,16 +203,32 @@ Full diagram (PK, FK, 1-N and N-N relationships, data dictionary): [`docs/diagra
 | Sign up (always creates `agriculteur`) | `Views/register.php` ✅ | `UserController::addUser`, `emailExists` | visitor |
 | Log in / log out (redirect by role) | `Views/login.php` ✅, `Views/logout.php` ✅ | `UserController::getUserByEmail` + `password_verify` | visitor / logged in |
 | Profile, edit, password | `Views/profile.php` | `UserController::updateUser`, `changePassword` | `agriculteur`, `admin` |
-| List (search, role filter, sort) | `Views/users/users.php` | `UserController::listUsers` | `admin` |
-| Detail / edit (including role and statut) | `Views/users/editUser.php` | `getUserById`, `updateUser` | `admin` |
-| Create (can choose the role) | `Views/users/addUser.php` | `addUser` | `admin` |
-| Delete (POST + CSRF) | `Views/users/deleteUser.php` | `deleteUser` | `admin` |
+| List (search, role/status filter, sort) | `Views/admin/admin_users/users.php` | `UserController::listUsersFiltered` | `admin` |
+| Edit (including role and statut) | `Views/admin/admin_users/edit.php` | `getUserById`, `updateUser` | `admin` |
+| Enable / disable an account (POST + CSRF) | `Views/admin/admin_users/statut.php` | `updateStatut` | `admin` |
+| Create (can choose the role) | `Views/admin/admin_users/add.php` | `addUser` | `admin` |
+| Delete (POST + CSRF) | `Views/admin/admin_users/delete.php` | `deleteUser` | `admin` |
 
 ✅ = implemented.
 
+## 7bis. Matériel module (detail)
+
+Two entities linked by a join: `CategorieMateriel` (1) ⟶ (N) `Materiel`. Business rules RM1–RM8 are listed in `ROADMAP.md` §2; tests in `docs/tests-materiel.md`.
+
+| Action | Page | Controller method | Allowed for |
+|---|---|---|---|
+| List categories with item counts (LEFT JOIN + GROUP BY) | `Views/admin/admin_materiel/categories.php` | `CategorieMaterielController::listCategories` | `admin` |
+| Add / edit a category (unique name) | `categories.php`, `categorie_edit.php` | `validate`, `addCategorie`, `updateCategorie` | `admin` |
+| Delete a category (refused if used, POST + CSRF) | `categorie_delete.php` | `deleteCategorie` | `admin` |
+| List all equipment (JOIN category + owner, filters, sort, stats) | `Views/admin/admin_materiel/materiels.php` | `MaterielController::listMateriels`, `getStats`, `listOwners` | `admin` |
+| Add for a farmer / edit (owner unchanged) / delete | `materiels.php`, `materiel_edit.php`, `materiel_delete.php` | `validate`, `addMateriel`, `updateMateriel`, `deleteMateriel` | `admin` |
+| My equipment (JOIN category, filters, sort, stats) + add | `Views/materiel/materiel.php` | `listMateriels($me)`, `getStats($me)`, `addMateriel` | logged in (own data) |
+| Edit / delete my equipment (owner in the `WHERE`) | `Views/materiel/edit.php`, `delete.php` | `getMaterielForUser`, `updateMateriel(…, $me)`, `deleteMateriel(…, $me)` | owner only |
+
+Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|filtre"`), same rules and messages as the Controllers.
+
 ## 8. Known gaps in the current code
 
-- `Views/admin/*` does not check the `admin` role yet, and forms have no CSRF token yet (tasks B1–B2).
-- `Views/admin/dashboard.php` shows sample figures, including "Sols" and "Climat" cards that have no table in the schema.
-- `config.php` prints the PDO error message with `die()` on connection failure; that should be logged instead (see `RULES.md` §4).
-- `Views/includes/navbar.php`: the home link is computed as `index.php` when `$basePath` is not `''`, which is wrong for pages in `Views/<module>/` (`$basePath = '../'`).
+- Drones, forum and plantes have no Model / Controller / View yet (matériel and énergie are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
+- `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
+- Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.

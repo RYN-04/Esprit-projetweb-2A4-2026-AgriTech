@@ -3,11 +3,8 @@
 
 require_once __DIR__ . '/../../includes/session.php';
 
-// Seul l'admin a le droit d'etre ici
-if (!isset($_SESSION['id_user']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../../login.php');
-    exit;
-}
+// Seul l'admin a le droit d'etre ici (sinon : login ou page 403)
+requireRole('admin');
 
 // On accepte seulement le formulaire du bouton "Supprimer" (POST)
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -15,7 +12,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$id = (int) $_POST['id'];
+// Jeton CSRF obligatoire
+if (!csrfCheck()) {
+    header('Location: users.php?erreur=csrf');
+    exit;
+}
+
+$id = (int) ($_POST['id'] ?? 0);
 
 // Regle : l'admin ne peut pas supprimer son propre compte
 if ($id === (int) $_SESSION['id_user']) {

@@ -1,0 +1,63 @@
+/* AgriTech — module Énergie (agriculteur + admin). Utilise les variables de style.css / back.css. */
+
+.en-main { padding-top: 40px; padding-bottom: 72px; flex: 1; }
+.en-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.en-head h1 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; color: var(--dark); }
+.en-head p { color: var(--muted); }
+.en-head .button { padding: 11px 22px; font-size: .95rem; }
+
+.en-card { max-width: 560px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 28px; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); margin-bottom: 24px; }
+.en-card h2 { margin-bottom: 16px; font-size: 1.1rem; color: var(--dark); }
+
+/* formulaires (select / input hérités de style.css) */
+.en-form select, .en-filters select, .en-inline select { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); font: 400 1rem var(--font, inherit); color: var(--text, #222); }
+.en-form select:focus, .en-filters select:focus, .en-inline select:focus { outline: none; border-color: var(--primary); background: #fff; }
+.en-form select.invalid, .en-filters select.invalid { border-color: #c62828; }
+.en-form-buttons { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.en-form-buttons button, .en-form-buttons .button { width: auto; margin: 0; }
+
+/* totaux */
+.en-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.en-total { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; }
+.en-total span { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.en-total strong { font-size: 1.35rem; color: var(--dark); }
+
+/* filtres */
+.en-filters { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 18px; }
+.en-filters label { flex: 1 1 160px; margin: 0; }
+.en-filters input, .en-filters select { padding: 10px 14px; border-radius: 10px; font-size: .95rem; }
+.en-filter-buttons { display: flex; gap: 14px; align-items: center; padding-top: 28px; }
+.en-filter-buttons button { width: auto; margin: 0; padding: 10px 22px; font-size: .95rem; }
+.en-filter-buttons .reset { color: var(--muted); text-decoration: underline; }
+
+/* tableaux */
+.en-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); margin-bottom: 24px; }
+table.en-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.en-table th { text-align: left; padding: 14px 18px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.en-table th a { color: inherit; text-decoration: none; }
+table.en-table th a:hover { text-decoration: underline; }
+table.en-table td { padding: 13px 18px; border-bottom: 1px solid var(--border); }
+table.en-table tr:last-child td { border-bottom: 0; }
+table.en-table .num { text-align: right; white-space: nowrap; }
+.en-empty { text-align: center; color: var(--muted); padding: 28px !important; }
+
+.en-tag { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--light, #e9edc9); color: var(--primary); }
+.en-tag.production { background: #e8f5e9; color: #1b5e20; }
+.en-tag.consommation { background: #fff3d6; color: #8a5d00; }
+
+.en-actions { display: flex; gap: 8px; align-items: center; }
+.en-actions form { margin: 0; }
+.en-actions a, .en-actions button { display: inline-flex; padding: 7px 16px; border-radius: 999px; font: 600 .85rem var(--font, inherit); text-decoration: none; border: 0; cursor: pointer; width: auto; margin: 0; }
+.en-actions .edit { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage, var(--border)); }
+.en-actions .edit:hover { background: var(--primary); color: #fff; transform: none; }
+.en-actions .delete { background: #ffebee; color: #b71c1c; }
+.en-actions .delete:hover { background: #b71c1c; color: #fff; transform: none; }
+
+/* pages admin : onglets Catégories / Sources */
+.en-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.en-tabs a { padding: 8px 20px; border-radius: 999px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage, var(--border)); }
+.en-tabs a.active { background: var(--primary); color: #fff; box-shadow: none; }
+.en-inline { max-width: 640px; }
+
+.en-head-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.en-head-buttons .button { padding: 11px 22px; font-size: .95rem; }

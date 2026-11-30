@@ -23,8 +23,8 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
-- 🚜 **Matériel agricole**: farm equipment by category and condition
-- ⚡ **Énergie**: energy production and consumption tracking
+- 🚜 **Matériel agricole**: the farmer's own equipment (add / edit / delete), grouped by category, with condition and purchase date; search, filters, sort, per-category counts and a broken-equipment alert
+- ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
 - 👤 Sign-up, login, profile, password change
@@ -32,7 +32,8 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Back Office (administrator — olive, sage & beige theme)
 - 📊 Dashboard
 - 👥 **Complete user management**: CRUD, roles, search/filter, access control
-- Module administration: drones, matériel, énergie, forum (moderation), plantes
+- **Matériel**: equipment categories CRUD (a used category cannot be deleted) and all farmers' equipment (search, filters by category / condition / owner, sort, add for a farmer, edit, delete)
+- Module administration: drones, matériel, énergie (shared energy sources; categories are fixed: Durable / Non durable), forum (moderation), plantes
 
 ### Cross-cutting
 - Role management and per-role authorization — two roles (details: [`PROJECT.md`](PROJECT.md) §6):
@@ -85,6 +86,12 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    ```bash
    C:/xampp/mysql/bin/mysql -u root < schema.sql
    ```
+   Then import `seed.sql` (the [test accounts](#-test-accounts) + sample equipment, categories, energy sources and records).
+   `schema.sql` already contains every migration. **Database installed before a module was added?** Import only the missing migration(s) once instead of re-running `schema.sql` (no data is deleted):
+   - `migration_energie.sql` — `Production_Consommation.quantite`, `Energie.id_user`
+   - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
+   - `migration_face_id.sql` — `User.face_descriptor`
+   - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
 
 ## ⚙️ Configuration
 
@@ -107,15 +114,33 @@ If your MySQL setup differs, edit these values locally and do not commit them.
 | Login | http://localhost/web/AgriTech/Views/login.php |
 | Sign-up | http://localhost/web/AgriTech/Views/register.php |
 | Back Office (dashboard) | http://localhost/web/AgriTech/Views/admin/dashboard.php |
+| Matériel (farmer) | http://localhost/web/AgriTech/Views/materiel/materiel.php |
+| Matériel (admin) | http://localhost/web/AgriTech/Views/admin/admin_materiel/materiels.php |
 
 ## 🔑 Test accounts
 
-No test accounts yet: they will be provided in `seed.sql` once authentication is implemented.
+Created by `seed.sql` (local test values only; passwords are stored hashed with `password_hash()`):
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | _to fill in_ | _to fill in_ |
-| Farmer | _to fill in_ | _to fill in_ |
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| Admin | `admin@agritech.tn` | `Admin1234` | Back Office; owns 1 equipment item |
+| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 equipment items (1 broken), a private energy source, energy records |
+| Farmer | `leila@agritech.tn` | `Farmer1234` | 4 equipment items (1 under repair), energy records |
+| Farmer (inactive) | `karim@agritech.tn` | `Farmer1234` | Status `inactif`: login is refused; has a pending account-closing request (dashboard notification) |
+
+### Reset the database
+
+Deletes **all** data, then rebuilds the tables and the demo data above. Run from the project folder (works in PowerShell and cmd):
+
+```powershell
+C:\xampp\mysql\bin\mysql -u root -e "source schema.sql"
+```
+
+```powershell
+C:\xampp\mysql\bin\mysql -u root -e "source seed.sql"
+```
+
+Or in phpMyAdmin: **Import** `schema.sql`, then **Import** `seed.sql`.
 
 ## 🔒 Security
 

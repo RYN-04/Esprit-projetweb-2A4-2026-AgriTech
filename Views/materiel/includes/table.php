@@ -1,0 +1,54 @@
+<?php
+// Liste du matériel (tableau sur grand écran, cartes sur mobile via data-label). Agriculteur et admin.
+// Variables attendues : $materiels, $sort, $dir, $filters, $editUrl, $deleteUrl, $emptyText ;
+// optionnel : $showOwner (admin : colonne propriétaire), $emptyAction (HTML d'un bouton dans l'état vide)
+$showOwner = $showOwner ?? false;
+$emptyAction = $emptyAction ?? '';
+$nb = count($materiels);
+?>
+<p class="mat-count"><?= $nb ?> matériel<?= $nb > 1 ? 's' : '' ?></p>
+<?php if ($nb === 0): ?>
+  <div class="mat-empty-state">
+    <span class="mat-empty-icon"><?= matIcon('box') ?></span>
+    <p><?= e($emptyText) ?></p>
+    <?= $emptyAction ?>
+  </div>
+<?php else: ?>
+  <div class="mat-table-wrap">
+    <table class="mat-table mat-responsive">
+      <thead>
+        <tr>
+          <th scope="col"><?= matSortLink('Matériel', 'nom', $sort, $dir, $filters) ?></th>
+          <th scope="col"><?= matSortLink('Catégorie', 'categorie', $sort, $dir, $filters) ?></th>
+          <th scope="col"><?= matSortLink('État', 'etat', $sort, $dir, $filters) ?></th>
+          <th scope="col"><?= matSortLink('Acquis le', 'date_acquisition', $sort, $dir, $filters) ?></th>
+          <?php if ($showOwner): ?><th scope="col"><?= matSortLink('Propriétaire', 'proprietaire', $sort, $dir, $filters) ?></th><?php endif; ?>
+          <th scope="col"><span class="mat-sr">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach ($materiels as $m): ?>
+          <tr class="<?= $m['etat'] === 'En panne' ? 'is-panne' : '' ?>">
+            <td class="mat-cell-title" data-label="Matériel"><strong><?= e($m['nom']) ?></strong></td>
+            <td data-label="Catégorie"><?= e($m['nom_categorie']) ?></td>
+            <td data-label="État"><span class="mat-tag <?= matEtatClass($m['etat']) ?>"><?= e($m['etat']) ?></span></td>
+            <td data-label="Acquis le"><?= e(date('d/m/Y', strtotime($m['date_acquisition']))) ?></td>
+            <?php if ($showOwner): ?>
+              <td data-label="Propriétaire"><span><?= e($m['prenom_user'] . ' ' . $m['nom_user']) ?><small class="mat-block"><?= e($m['email_user']) ?></small></span></td>
+            <?php endif; ?>
+            <td class="mat-cell-actions">
+              <div class="mat-actions">
+                <a class="edit" title="Modifier" href="<?= e($editUrl) ?>?id=<?= (int) $m['id_materiel'] ?>"><?= matIcon('edit') ?><span>Modifier</span></a>
+                <form method="post" action="<?= e($deleteUrl) ?>" data-confirm="Voulez-vous vraiment supprimer « <?= e($m['nom']) ?> »<?= $showOwner ? ' (' . e($m['prenom_user'] . ' ' . $m['nom_user']) . ')' : '' ?> ?" data-confirm-label="Supprimer">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="id" value="<?= (int) $m['id_materiel'] ?>">
+                  <button type="submit" class="delete" title="Supprimer"><?= matIcon('trash') ?><span>Supprimer</span></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+<?php endif; ?>

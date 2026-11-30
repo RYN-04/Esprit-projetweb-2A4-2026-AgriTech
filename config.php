@@ -23,7 +23,10 @@ class config
                     ]
                 );
             } catch (PDOException $e) {
-                die('Erreur de connexion : ' . $e->getMessage());
+                // On log le détail pour les développeurs, l'utilisateur voit un message générique
+                error_log('AgriTech - connexion BD : ' . $e->getMessage());
+                http_response_code(500);
+                die('Service momentanément indisponible. Réessayez plus tard.');
             }
         }
         return self::$pdo;

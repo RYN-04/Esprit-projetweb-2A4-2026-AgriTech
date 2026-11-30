@@ -1,0 +1,239 @@
+/* AgriTech — module Matériel (agriculteur + admin).
+   Uniquement les variables du thème (style.css côté site, back.css côté admin) : vert/or ou olive/sauge.
+   Mise en page selon la largeur réellement disponible (container queries) : la page admin est plus étroite
+   à cause du menu latéral. Les tableaux deviennent des cartes sur petit écran. */
+
+.mat-main { padding-top: 36px; padding-bottom: 72px; flex: 1; }
+.mat-main, .mat-admin { container-type: inline-size; container-name: mat; }
+.mat-icon { flex-shrink: 0; }
+.mat-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mat-muted { color: var(--muted); }
+.mat-block { display: block; }
+
+/* ---------- en-tête de page ---------- */
+.mat-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 22px; }
+.mat-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.mat-eyebrow { margin: 0 0 4px; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--primary); }
+.mat-head h1 { margin: 0; font-size: clamp(1.55rem, 3.2vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--dark); overflow-wrap: anywhere; }
+.mat-head h1 + p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+.mat-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.mat-head-actions .button { padding: 11px 20px; font-size: .95rem; gap: 8px; }
+.mat-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: .9rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+.mat-back:hover { color: var(--primary); }
+.mat-owner-note { display: flex; align-items: center; gap: 10px; max-width: 560px; margin: -8px 0 18px; padding: 10px 14px; border-radius: 12px; background: var(--light); color: var(--dark); font-size: .9rem; }
+
+/* ---------- onglets (admin) ---------- */
+.mat-tabs { display: flex; gap: 6px; margin-bottom: 22px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--border); }
+.mat-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--muted); transition: background .2s, color .2s; }
+.mat-tabs a:hover { color: var(--primary); }
+.mat-tabs a.active { background: var(--primary); color: #fff; }
+
+/* ---------- compteurs ---------- */
+.mat-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.mat-stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mat-stat { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 18px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; color: inherit; text-decoration: none; transition: border-color .2s, transform .2s; }
+a.mat-stat:hover { border-color: var(--primary); transform: translateY(-2px); }
+.mat-stat-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: var(--light); color: var(--primary); }
+.mat-stat-icon .mat-icon { width: 21px; height: 21px; }
+.mat-stat div { min-width: 0; }
+.mat-stat div span { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mat-stat strong { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--dark); }
+.mat-stat.alert-panne { border-color: #ef9a9a; background: #fff8f8; }
+.mat-stat.alert-panne .mat-stat-icon { background: #ffebee; color: #b71c1c; }
+.mat-stat.alert-panne strong { color: #b71c1c; }
+
+/* bandeau « en panne » */
+.mat-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 11px 16px; border-radius: 12px; background: #fff8e1; border: 1px solid #f3d98b; color: #6d4c00; font-size: .9rem; font-weight: 500; }
+.mat-banner span { flex: 1; }
+.mat-banner a { font-weight: 700; color: inherit; white-space: nowrap; }
+
+/* ---------- pastilles par catégorie (agriculteur) ---------- */
+.mat-cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.mat-cat { display: inline-flex; gap: 8px; align-items: center; padding: 7px 8px 7px 14px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--border); font-size: .88rem; font-weight: 500; text-decoration: none; color: var(--dark); white-space: nowrap; transition: border-color .2s, background .2s; }
+.mat-cat:hover { border-color: var(--primary); }
+.mat-cat b { min-width: 24px; text-align: center; background: var(--light); color: var(--primary); border-radius: 999px; padding: 1px 8px; font-size: .78rem; }
+.mat-cat.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.mat-cat.active b { background: rgba(255, 255, 255, .22); color: #fff; }
+
+/* ---------- mise en page : formulaire + liste ---------- */
+.mat-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.mat-layout > * { min-width: 0; } /* évite qu'un tableau large élargisse toute la page */
+@container mat (min-width: 1000px) {
+  .mat-layout { grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); }
+  .mat-add { position: sticky; top: 24px; }
+  .mat-main .mat-add { top: 100px; } /* sous la barre de navigation du site */
+}
+
+/* ---------- cartes / formulaires ---------- */
+.mat-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 24px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); margin-bottom: 24px; }
+.mat-card.narrow { max-width: 600px; }
+.mat-card h2 { margin: 0 0 16px; font-size: 1.1rem; color: var(--dark); }
+.mat-add summary { display: flex; align-items: center; gap: 10px; margin: -4px 0 0; font-size: 1.08rem; font-weight: 700; color: var(--dark); cursor: pointer; list-style: none; }
+.mat-add summary::-webkit-details-marker { display: none; }
+.mat-add summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+.mat-add[open] summary { margin-bottom: 18px; }
+.mat-add[open] summary::after { transform: rotate(-135deg); }
+.mat-add-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--light); color: var(--primary); }
+.mat-add-icon .mat-icon { width: 16px; height: 16px; }
+.mat-card label { margin-bottom: 16px; }
+.mat-card input, .mat-card select, .mat-card textarea, .mat-filters input, .mat-filters select { min-height: 48px; }
+.mat-card select, .mat-card textarea, .mat-filters select { display: block; width: 100%; margin-top: 8px; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); font: 400 1rem var(--font, inherit); color: var(--text, #222); transition: border-color .2s, box-shadow .2s, background .2s; }
+.mat-card textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+/* même flèche pour les listes natives que pour les listes personnalisées */
+.mat-card select, .mat-filters select { -webkit-appearance: none; appearance: none; padding-right: 42px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235d6d66' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; }
+.mat-card select:focus, .mat-card textarea:focus, .mat-filters select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(46, 125, 50, .14); }
+.mat-card select.invalid, .mat-card textarea.invalid, .mat-filters input.invalid { border-color: #c62828; }
+.mat-counter { display: block; margin-top: 4px; text-align: right; font-size: .75rem; font-weight: 500; color: var(--muted); }
+.mat-counter.over { color: #c62828; }
+.mat-buttons { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.mat-buttons button, .mat-buttons .button { width: auto; margin: 0; padding: 12px 24px; gap: 8px; }
+.mat-hint { font-size: .8rem; color: var(--muted); font-weight: 400; }
+
+/* ---------- filtres ---------- */
+.mat-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; margin-bottom: 14px; padding: 16px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; }
+.mat-filters label { margin: 0; font-size: .78rem; min-width: 0; }
+.mat-filters input, .mat-filters select { margin-top: 6px; padding: 10px 14px; border-radius: 10px; font-size: .95rem; min-height: 44px; }
+.mat-filter-search { grid-column: 1 / -1; }
+.mat-input-icon { position: relative; display: block; }
+.mat-input-icon .mat-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.mat-input-icon input { margin-top: 0; padding-left: 42px; }
+.mat-filter-buttons { display: flex; gap: 14px; align-items: center; }
+.mat-filter-buttons button { width: auto; margin: 0; padding: 10px 22px; min-height: 44px; font-size: .95rem; }
+.mat-filters .reset { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.mat-filters .mat-combo { margin-top: 6px; }
+.mat-filters .mat-combo-btn { padding: 10px 40px 10px 14px; border-radius: 10px; font-size: .95rem; min-height: 44px; }
+
+/* filtres réduits (catégories admin : recherche + tri) : une seule ligne quand il y a la place */
+@container mat (min-width: 761px) {
+  .mat-filters-compact { grid-template-columns: minmax(0, 1fr) minmax(190px, 230px) auto; }
+  .mat-filters-compact .mat-filter-search { grid-column: auto; align-self: end; }
+}
+
+/* ---------- liste ---------- */
+.mat-count { margin: 0 0 10px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.mat-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); margin-bottom: 24px; }
+table.mat-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.mat-table th { text-align: left; padding: 13px 16px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.mat-table th a { color: inherit; text-decoration: none; }
+table.mat-table th a:hover { color: var(--primary); }
+table.mat-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.mat-table tbody tr { transition: background .15s; }
+table.mat-table tbody tr:hover { background: var(--bg); }
+table.mat-table tbody tr:last-child td { border-bottom: 0; }
+table.mat-table tr.is-panne td:first-child { box-shadow: inset 3px 0 0 #e57373; }
+table.mat-table .num { text-align: right; white-space: nowrap; }
+table.mat-table small { color: var(--muted); font-size: .8rem; }
+.mat-cell-title strong { color: var(--dark); }
+.mat-count-link { display: inline-block; min-width: 32px; padding: 2px 10px; border-radius: 999px; background: var(--light); color: var(--primary); font-weight: 700; text-align: center; text-decoration: none; }
+.mat-count-link:hover { background: var(--primary); color: #fff; }
+
+/* état vide */
+.mat-empty-state { display: grid; justify-items: center; gap: 12px; padding: 44px 24px; margin-bottom: 24px; text-align: center; background: var(--surface, #fff); border: 1.5px dashed var(--border); border-radius: 18px; color: var(--muted); }
+.mat-empty-state p { margin: 0; max-width: 42ch; }
+.mat-empty-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--light); color: var(--primary); }
+.mat-empty-icon .mat-icon { width: 26px; height: 26px; }
+.mat-empty-state .button { padding: 10px 22px; font-size: .95rem; }
+
+/* étiquettes d'état */
+.mat-tag { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; background: #eceff1; color: #37474f; }
+.mat-tag.neuf { background: #e3f2fd; color: #0d47a1; }
+.mat-tag.bon { background: #e8f5e9; color: #1b5e20; }
+.mat-tag.use { background: #fff3d6; color: #8a5d00; }
+.mat-tag.panne { background: #ffebee; color: #b71c1c; }
+.mat-tag.reparation { background: #f3e5f5; color: #6a1b9a; }
+
+/* actions */
+.mat-actions { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.mat-actions form { margin: 0; }
+.mat-actions a, .mat-actions button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; min-height: 36px; border-radius: 999px; font: 600 .85rem var(--font, inherit); text-decoration: none; border: 0; cursor: pointer; width: auto; margin: 0; white-space: nowrap; }
+.mat-actions .mat-icon { width: 15px; height: 15px; }
+.mat-actions .edit { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage, var(--border)); }
+.mat-actions .edit:hover { background: var(--primary); color: #fff; transform: none; }
+.mat-actions .delete { background: #ffebee; color: #b71c1c; }
+.mat-actions .delete:hover { background: #b71c1c; color: #fff; transform: none; }
+.mat-actions .delete[disabled], .mat-actions .delete[disabled]:hover { opacity: .45; cursor: not-allowed; background: #ffebee; color: #b71c1c; }
+
+/* icônes seules dans les actions quand la place manque (tableau moyen) */
+@container mat (min-width: 641px) and (max-width: 1180px) {
+  .mat-actions a span, .mat-actions button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .mat-actions a, .mat-actions button { padding: 0; width: 36px; justify-content: center; }
+}
+
+/* ---------- liste déroulante personnalisée avec recherche (materiel.js, select[data-searchable]) ---------- */
+.mat-combo { position: relative; margin-top: 8px; }
+.mat-combo-native { display: none !important; } /* le vrai select reste dans le formulaire (envoyé au serveur) */
+.mat-combo-btn { display: block; position: relative; width: 100%; min-height: 48px; margin: 0; padding: 12px 44px 12px 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); color: var(--text, #222); font: 400 1rem var(--font, inherit); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: none; transition: border-color .2s, box-shadow .2s, background .2s; }
+.mat-combo-btn::after { content: ""; position: absolute; right: 18px; top: 50%; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg); transition: transform .2s; opacity: .6; }
+.mat-combo-btn:hover { background: var(--bg); color: var(--text, #222); border-color: var(--primary); transform: none; box-shadow: none; }
+.mat-combo.open .mat-combo-btn, .mat-combo-btn:focus-visible { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(46, 125, 50, .14); }
+.mat-combo.open .mat-combo-btn::after { transform: translateY(-25%) rotate(-135deg); }
+.mat-combo-btn.is-placeholder { color: var(--muted); }
+.mat-combo-btn.invalid { border-color: #c62828; }
+.mat-combo-panel { position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; right: 0; min-width: 220px; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, .14); overflow: hidden; }
+.mat-combo-panel input.mat-combo-search { margin: 0; min-height: 44px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 12px 14px; font-size: .95rem; background: var(--bg); box-shadow: none; }
+.mat-combo-list { list-style: none; margin: 0; padding: 6px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.mat-combo-list li { padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: .95rem; font-weight: 400; color: var(--text, #222); }
+.mat-combo-list li.active { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--primary); }
+.mat-combo-list li[aria-selected="true"] { font-weight: 700; color: var(--primary); }
+.mat-combo-list li.is-placeholder { color: var(--muted); }
+.mat-combo-list li mark { background: #fff3d6; color: inherit; border-radius: 3px; padding: 0 1px; }
+.mat-combo-list li.mat-combo-empty { cursor: default; color: var(--muted); font-style: italic; }
+
+/* largeur moyenne : formulaire d'ajout en 2 colonnes (il est au-dessus de la liste) */
+@container mat (min-width: 641px) and (max-width: 999px) {
+  .mat-add form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .mat-add form .mat-buttons { grid-column: 1 / -1; }
+}
+
+/* ---------- petite largeur : tableaux en cartes, compteurs compacts ---------- */
+@container mat (max-width: 760px) {
+  .mat-stats-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mat-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mat-filter-buttons { grid-column: 1 / -1; }
+  .mat-filter-buttons button { flex: 1; }
+}
+
+@container mat (max-width: 640px) {
+  .mat-head { align-items: stretch; }
+  .mat-head-actions { width: 100%; }
+  .mat-head-actions .button { flex: 1; }
+  .mat-stats { gap: 8px; }
+  .mat-stat { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .mat-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
+  .mat-stat-icon .mat-icon { width: 18px; height: 18px; }
+  .mat-stat div span { font-size: .64rem; letter-spacing: .03em; white-space: normal; line-height: 1.25; }
+  .mat-stat strong { font-size: 1.3rem; }
+  /* pastilles : défilement horizontal au lieu de plusieurs lignes */
+  .mat-cats { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding-right: 20px; padding-bottom: 4px; scrollbar-width: none; }
+  .mat-cats::-webkit-scrollbar { display: none; }
+  .mat-card { padding: 18px; border-radius: 16px; }
+  .mat-buttons button, .mat-buttons .button { flex: 1; }
+  .mat-filters { padding: 12px; }
+  .mat-tabs { width: 100%; }
+  .mat-tabs a { flex: 1; justify-content: center; }
+
+  /* tableau -> une carte par ligne */
+  .mat-table-wrap { overflow: visible; background: transparent; border: 0; box-shadow: none; }
+  table.mat-responsive, table.mat-responsive tbody, table.mat-responsive tr, table.mat-responsive td { display: block; width: 100%; }
+  table.mat-responsive thead { display: none; }
+  table.mat-responsive tbody tr { margin-bottom: 12px; padding: 14px 16px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 2px 8px rgba(0, 0, 0, .04); }
+  table.mat-responsive tbody tr:hover { background: var(--surface, #fff); }
+  table.mat-responsive tr.is-panne { border-left: 4px solid #e57373; }
+  table.mat-responsive tr.is-panne td:first-child { box-shadow: none; }
+  table.mat-responsive td { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 7px 0; border-bottom: 1px dashed var(--border); text-align: right; }
+  table.mat-responsive td::before { content: attr(data-label); flex-shrink: 0; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; }
+  table.mat-responsive td.num { text-align: right; }
+  table.mat-responsive td > * { min-width: 0; overflow-wrap: anywhere; }
+  table.mat-responsive td.mat-cell-title { padding-top: 0; font-size: 1.02rem; text-align: left; }
+  table.mat-responsive td.mat-cell-title::before { display: none; }
+  table.mat-responsive td.mat-cell-actions { padding: 12px 0 0; border-bottom: 0; }
+  table.mat-responsive td.mat-cell-actions::before { display: none; }
+  table.mat-responsive td:nth-last-child(2) { border-bottom: 0; }
+  .mat-actions { width: 100%; }
+  .mat-actions a, .mat-actions form { flex: 1; }
+  .mat-actions a, .mat-actions button { width: 100%; justify-content: center; min-height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mat-stat, .mat-cat, .mat-tabs a, .mat-combo-btn, .mat-add summary::after { transition: none; }
+}

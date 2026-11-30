@@ -1,0 +1,78 @@
+/* AgriTech — module Matériel (agriculteur + admin). Utilise les variables de style.css / back.css. */
+
+.mat-main { padding-top: 40px; padding-bottom: 72px; flex: 1; }
+.mat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.mat-head h1 { font-size: clamp(1.6rem, 3.5vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; color: var(--dark); }
+.mat-head p { color: var(--muted); }
+
+/* onglets Matériel / Catégories (admin) */
+.mat-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.mat-tabs a { padding: 8px 20px; border-radius: 999px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage, var(--border)); }
+.mat-tabs a.active { background: var(--primary); color: #fff; box-shadow: none; }
+
+/* compteurs */
+.mat-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.mat-stat { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; }
+.mat-stat span { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.mat-stat strong { font-size: 1.4rem; color: var(--dark); }
+.mat-stat.alert-panne { border-color: #ef9a9a; background: #fff5f5; }
+.mat-stat.alert-panne strong { color: #b71c1c; }
+
+/* cartes catégories (agriculteur) */
+.mat-cats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+.mat-cat { display: inline-flex; gap: 8px; align-items: center; padding: 8px 16px; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--border); font-size: .88rem; text-decoration: none; color: var(--dark); }
+.mat-cat b { background: var(--primary); color: #fff; border-radius: 999px; padding: 1px 9px; font-size: .78rem; }
+.mat-cat.active { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* formulaire */
+.mat-layout { display: grid; grid-template-columns: 1fr; gap: 0 24px; align-items: start; }
+.mat-layout > .mat-card { max-width: 640px; }
+@media (min-width: 1280px) { .mat-layout { grid-template-columns: minmax(280px, 380px) 1fr; } }
+.mat-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 26px; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); margin-bottom: 24px; }
+.mat-card.narrow { max-width: 560px; }
+.mat-card h2 { margin-bottom: 16px; font-size: 1.1rem; color: var(--dark); }
+.mat-card select, .mat-card textarea, .mat-filters select { display: block; width: 100%; margin-top: 8px; padding: 13px 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--bg); font: 400 1rem var(--font, inherit); color: var(--text, #222); }
+.mat-card textarea { resize: vertical; min-height: 90px; }
+.mat-card select:focus, .mat-card textarea:focus, .mat-filters select:focus { outline: none; border-color: var(--primary); background: #fff; }
+.mat-card select.invalid, .mat-card textarea.invalid, .mat-filters input.invalid { border-color: #c62828; }
+.mat-buttons { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.mat-buttons button, .mat-buttons .button { width: auto; margin: 0; padding: 12px 24px; }
+.mat-hint { font-size: .8rem; color: var(--muted); font-weight: 400; }
+
+/* filtres */
+.mat-filters { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+.mat-filters label { flex: 1 1 150px; margin: 0; }
+.mat-filters input, .mat-filters select { padding: 10px 14px; border-radius: 10px; font-size: .95rem; }
+.mat-filters .mat-buttons { margin: 0; align-items: center; }
+.mat-filters .mat-buttons button { padding: 10px 20px; font-size: .95rem; }
+.mat-filters .reset { color: var(--muted); text-decoration: underline; font-size: .9rem; }
+
+/* tableaux */
+.mat-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 8px rgba(0, 0, 0, .05); margin-bottom: 24px; }
+table.mat-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.mat-table th { text-align: left; padding: 14px 16px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.mat-table th a { color: inherit; text-decoration: none; }
+table.mat-table th a:hover { text-decoration: underline; }
+table.mat-table td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.mat-table tr:last-child td { border-bottom: 0; }
+table.mat-table .num { text-align: right; white-space: nowrap; }
+table.mat-table small { color: var(--muted); }
+.mat-empty { text-align: center; color: var(--muted); padding: 28px !important; }
+
+/* étiquettes d'état */
+.mat-tag { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; background: #eceff1; color: #37474f; }
+.mat-tag.neuf { background: #e3f2fd; color: #0d47a1; }
+.mat-tag.bon { background: #e8f5e9; color: #1b5e20; }
+.mat-tag.use { background: #fff3d6; color: #8a5d00; }
+.mat-tag.panne { background: #ffebee; color: #b71c1c; }
+.mat-tag.reparation { background: #f3e5f5; color: #6a1b9a; }
+
+/* actions */
+.mat-actions { display: flex; gap: 8px; align-items: center; }
+.mat-actions form { margin: 0; }
+.mat-actions a, .mat-actions button { display: inline-flex; padding: 7px 16px; border-radius: 999px; font: 600 .85rem var(--font, inherit); text-decoration: none; border: 0; cursor: pointer; width: auto; margin: 0; }
+.mat-actions .edit { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--sage, var(--border)); }
+.mat-actions .edit:hover { background: var(--primary); color: #fff; transform: none; }
+.mat-actions .delete { background: #ffebee; color: #b71c1c; }
+.mat-actions .delete:hover { background: #b71c1c; color: #fff; transform: none; }
+.mat-actions .delete[disabled] { opacity: .45; cursor: not-allowed; }

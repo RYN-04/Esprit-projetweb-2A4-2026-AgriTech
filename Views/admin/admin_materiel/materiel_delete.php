@@ -13,6 +13,7 @@ if (!csrfCheck()) {
 }
 
 $id = (int) matParam($_POST, 'id');
-$done = (new MaterielController())->deleteMateriel($id);
-header('Location: materiels.php?' . ($done ? 'ok=supprime' : 'erreur=introuvable'));
+// RM17 : refusé tant que des réservations sont en cours
+$result = (new MaterielController())->deleteMateriel($id);
+header('Location: materiels.php?' . ($result === 'supprime' ? 'ok=supprime' : 'erreur=' . $result));
 exit;

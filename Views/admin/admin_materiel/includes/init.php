@@ -6,6 +6,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../../includes/session.php';
 require_once __DIR__ . '/../../../../Controllers/MaterielController.php';
 require_once __DIR__ . '/../../../../Controllers/CategorieMaterielController.php';
+require_once __DIR__ . '/../../../../Controllers/CommandeMaterielController.php';
 require_once __DIR__ . '/../../../materiel/includes/helpers.php';
 
 requireRole('admin');

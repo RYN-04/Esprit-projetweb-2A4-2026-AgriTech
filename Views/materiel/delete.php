@@ -1,19 +1,19 @@
 <?php
-// PAGE : supprime un de mes matériels (POST + CSRF uniquement, puis redirection)
+// PAGE : supprime une de mes annonces (POST + CSRF uniquement, puis redirection)
 
 require_once __DIR__ . '/includes/init.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: materiel.php');
+    header('Location: mes_materiels.php');
     exit;
 }
 if (!csrfCheck()) {
-    header('Location: materiel.php?erreur=csrf');
+    header('Location: mes_materiels.php?erreur=csrf');
     exit;
 }
 
 $id = (int) matParam($_POST, 'id');
-// RM6 : le propriétaire est dans la requête SQL, rien n'est supprimé si ce n'est pas le mien
-$done = (new MaterielController())->deleteMateriel($id, $me);
-header('Location: materiel.php?' . ($done ? 'ok=supprime' : 'erreur=introuvable'));
+// RM6 : le propriétaire est dans la requête SQL ; RM17 : refusé si des réservations sont en cours
+$result = (new MaterielController())->deleteMateriel($id, $me);
+header('Location: mes_materiels.php?' . ($result === 'supprime' ? 'ok=supprime' : 'erreur=' . $result));
 exit;

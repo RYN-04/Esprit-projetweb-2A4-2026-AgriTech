@@ -1,6 +1,6 @@
 # Tests manuels — module Énergie (à faire sur XAMPP)
 
-Prérequis : `schema.sql` + `seed.sql` importés, 1 admin (`admin@agritech.tn`) et 2 agriculteurs (A et B) créés via l'inscription.
+Prérequis : `schema.sql` + `seed.sql` importés (base déjà installée : importer aussi `migration_energie_categories.sql`), 1 admin (`admin@agritech.tn`) et 2 agriculteurs (A et B) créés via l'inscription.
 
 ## Admin (`Views/admin/admin_energie/energies.php`)
 - [ ] Ajouter, modifier, supprimer une source (catégorie = Durable ou Non durable) ; elle apparaît « Partagée » chez les agriculteurs.
@@ -30,3 +30,12 @@ Prérequis : `schema.sql` + `seed.sql` importés, 1 admin (`admin@agritech.tn`) 
 - [ ] A ne peut ni modifier ni supprimer une source partagée.
 - [ ] POST sans jeton CSRF (add / edit / delete) → refusé ; `delete.php?id=1` en GET → rien n'est supprimé.
 - [ ] `?tri=n'importe quoi` ou `?id_energie[]=1` dans l'adresse → pas d'erreur affichée.
+
+## Catégories, « Autres » et notifications (v2)
+- [ ] Admin > onglet « Catégories » : ajouter, modifier, supprimer ; nom vide / 1 caractère / doublon → erreur (JS puis PHP) ; supprimer une catégorie utilisée → « Impossible de supprimer ».
+- [ ] Les formulaires d'ajout / modification s'ouvrent sur leur propre page, centrée (`energie_add.php`, `categorie_add.php`, `source_add.php`, `add.php`).
+- [ ] Agriculteur > « Mes sources » > « + Nouvelle source » : choisir « Autres… » fait apparaître le champ « nouvelle catégorie » ; vide → erreur ; rempli → la catégorie est créée et apparaît dans la liste normale (et côté admin).
+- [ ] « Autres… » avec un nom de catégorie qui existe déjà → la catégorie existante est réutilisée (pas de doublon, pas d'erreur).
+- [ ] Notification admin (cloche + page Notifications) quand un agriculteur ajoute une source / crée une catégorie.
+- [ ] Notification agriculteur quand l'admin ajoute une source partagée, ou modifie / supprime une de ses sources.
+- [ ] Date du jour acceptée à toute heure (fuseau Africa/Tunis) ; date de demain refusée.

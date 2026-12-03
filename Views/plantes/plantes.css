@@ -1,0 +1,124 @@
+/* AgriTech — module Plantes et traitements (agriculteur + admin).
+   Uniquement les variables du thème (style.css côté site : vert/or, back.css côté admin : olive/sauge). */
+
+.pl-main { padding-top: 36px; padding-bottom: 72px; flex: 1; }
+.pl-admin { padding: 28px; }
+.pl-hint { font-weight: 400; font-size: .8rem; color: var(--muted); }
+.pl-muted { margin: 0 0 14px; color: var(--muted); }
+.pl-icon { flex: none; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- en-tête ---------- */
+.pl-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.pl-head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.pl-eyebrow { margin: 0 0 4px; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--primary); }
+.pl-head h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -.02em; color: var(--dark); }
+.pl-head h1 + p, .pl-head p:not(.pl-eyebrow) { margin: 6px 0 0; color: var(--muted); }
+.pl-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.pl-head-actions .button { padding: 11px 20px; font-size: .92rem; }
+.pl-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: .9rem; font-weight: 600; color: var(--muted); text-decoration: none; }
+.pl-back:hover { color: var(--primary); }
+.pl-subtitle { margin: 28px 0 14px; font-size: 1.15rem; color: var(--dark); }
+
+/* ---------- onglets (admin) ---------- */
+.pl-tabs { display: flex; gap: 6px; margin-bottom: 22px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 999px; background: var(--surface, #fff); border: 1px solid var(--border); }
+.pl-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: .9rem; text-decoration: none; color: var(--muted); }
+.pl-tabs a:hover { color: var(--primary); }
+.pl-tabs a.active { background: var(--primary); color: #fff; }
+
+/* ---------- compteurs ---------- */
+.pl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.pl-stat { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 18px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; }
+.pl-stat-icon { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; background: var(--light); color: var(--primary); }
+.pl-stat-icon .pl-icon { width: 21px; height: 21px; }
+.pl-stat div { min-width: 0; }
+.pl-stat div span { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pl-stat strong { display: block; font-size: 1.5rem; line-height: 1.2; color: var(--dark); }
+.pl-stat.alert-warn { border-color: #f3d98b; background: #fffdf5; }
+.pl-stat.alert-warn .pl-stat-icon { background: #fff8e1; color: #8a5d00; }
+.pl-stat.alert-warn strong { color: #8a5d00; }
+
+.pl-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 11px 16px; border-radius: 12px; background: #fff8e1; border: 1px solid #f3d98b; color: #6d4c00; font-size: .9rem; font-weight: 500; }
+.pl-banner span { flex: 1; }
+.pl-banner a { font-weight: 700; color: inherit; white-space: nowrap; }
+
+/* ---------- disposition : formulaire d'ajout + liste ---------- */
+.pl-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.pl-layout > * { min-width: 0; } /* évite qu'un tableau large élargisse toute la page */
+@media (min-width: 1000px) {
+  .pl-layout { grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); }
+  .pl-add { position: sticky; top: 24px; }
+  .pl-main .pl-add { top: 100px; } /* sous la barre de navigation du site */
+}
+
+/* ---------- cartes et formulaires ---------- */
+.pl-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); }
+.pl-card.narrow { max-width: 600px; }
+.pl-card h2 { margin: 0 0 16px; font-size: 1.1rem; color: var(--dark); }
+.pl-card label, .pl-filters label { display: block; margin-bottom: 16px; font-weight: 600; font-size: .92rem; color: var(--dark); }
+.pl-card input[type="text"], .pl-card input[type="date"], .pl-card textarea, .pl-card select,
+.pl-filters input[type="search"], .pl-filters select {
+  display: block; width: 100%; margin-top: 8px; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 14px;
+  background: var(--bg); font: 400 1rem var(--font, inherit); color: var(--text, #222); box-sizing: border-box;
+}
+.pl-card textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
+.pl-card input:focus, .pl-card textarea:focus, .pl-card select:focus, .pl-filters input:focus, .pl-filters select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(46, 125, 50, .14); }
+.pl-card input.invalid, .pl-card textarea.invalid, .pl-card select.invalid { border-color: #c62828; }
+.pl-fixed { margin: 0 0 16px; }
+.pl-fixed span { display: block; font-weight: 600; font-size: .92rem; color: var(--dark); }
+.pl-fixed strong { display: block; margin-top: 8px; padding: 12px 16px; border: 1.5px dashed var(--border); border-radius: 14px; background: var(--bg); color: var(--dark); }
+label.pl-check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+label.pl-check input { width: auto; margin: 0; }
+.pl-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.pl-buttons button, .pl-buttons .button { padding: 12px 24px; }
+
+.pl-add summary { display: flex; align-items: center; gap: 10px; margin: -4px 0 0; font-size: 1.08rem; font-weight: 700; color: var(--dark); cursor: pointer; list-style: none; }
+.pl-add summary::-webkit-details-marker { display: none; }
+.pl-add summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .2s; }
+.pl-add[open] summary { margin-bottom: 18px; }
+.pl-add[open] summary::after { transform: rotate(-135deg); }
+.pl-add-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--light); color: var(--primary); }
+.pl-add-icon .pl-icon { width: 16px; height: 16px; }
+
+/* ---------- filtres ---------- */
+.pl-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 16px; margin-bottom: 8px; padding: 18px 20px 6px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; }
+.pl-filters > label:not(.pl-check) { flex: 1 1 170px; }
+.pl-filters .pl-buttons { margin-bottom: 16px; }
+.pl-count { margin: 14px 4px; font-size: .9rem; color: var(--muted); }
+
+/* ---------- tableaux ---------- */
+.pl-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; margin-bottom: 24px; }
+table.pl-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+table.pl-table th { text-align: left; padding: 13px 16px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.pl-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.pl-table tbody tr:last-child td { border-bottom: 0; }
+table.pl-table .num { text-align: right; white-space: nowrap; }
+.pl-sub { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+.pl-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--light); color: var(--dark); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.pl-tag.warn { background: #fff8e1; color: #6d4c00; margin-left: 6px; }
+.pl-tag.s-planifie { background: #e3f2fd; color: #0d47a1; }
+.pl-tag.s-effectue { background: #e8f5e9; color: #1b5e20; }
+.pl-tag.s-annule { background: #eceff1; color: #455a64; }
+
+.pl-empty { padding: 28px; text-align: center; color: var(--muted); background: var(--surface, #fff); border: 1px dashed var(--border); border-radius: 16px; margin-bottom: 18px; }
+.pl-empty p { margin: 0 0 12px; }
+.pl-empty p:last-child { margin-bottom: 0; }
+
+/* ---------- boutons d'action ---------- */
+.pl-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pl-actions form { margin: 0; }
+.pl-actions a, .pl-actions button { display: inline-flex; align-items: center; padding: 6px 14px; min-height: 34px; border-radius: 999px; font: 600 .85rem var(--font, inherit); text-decoration: none; border: 0; cursor: pointer; width: auto; white-space: nowrap; }
+.pl-actions .edit { background: transparent; color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--border); }
+.pl-actions .edit:hover { background: var(--primary); color: #fff; transform: none; }
+.pl-actions .delete { background: #ffebee; color: #b71c1c; }
+.pl-actions .delete:hover { background: #c62828; color: #fff; transform: none; }
+
+.pl-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .pl-card { padding: 16px; }
+  .pl-admin { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-add summary::after { transition: none; }
+}

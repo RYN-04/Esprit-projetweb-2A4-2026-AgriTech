@@ -1,6 +1,6 @@
 # AgriTech — Database diagram
 
-Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 13 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
+Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 15 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
 
 ![AgriTech database diagram](images/database.png)
 
@@ -15,6 +15,10 @@ erDiagram
     DRONE ||--o{ MISSIONDRONE : "performs"
     USER ||--o{ MATERIEL : "owns"
     CATEGORIEMATERIEL ||--o{ MATERIEL : "classifies"
+    MATERIEL ||--o{ COMMANDEMATERIEL : "is ordered"
+    USER ||--o{ COMMANDEMATERIEL : "buys / reserves"
+    USER ||--o{ NOTIFICATIONMATERIEL : "is notified"
+    MATERIEL |o--o{ NOTIFICATIONMATERIEL : "concerns"
     USER ||--o{ PRODUCTION_CONSOMMATION : "records"
     ENERGIE ||--o{ PRODUCTION_CONSOMMATION : "concerns"
     CATEGORIE_ENERGIE ||--o{ ENERGIE : "groups"
@@ -70,6 +74,30 @@ erDiagram
         varchar nom
         varchar etat "Neuf | Bon état | Usé | En panne | En réparation"
         date date_acquisition "not in the future"
+        decimal prix "shop, > 0"
+        int quantite "shop stock"
+        enum mode_offre "vente | reservation | vente_reservation"
+        int seuil_alerte "low-stock threshold"
+    }
+    COMMANDEMATERIEL {
+        int id_commande PK
+        int id_materiel FK
+        int id_user FK "buyer"
+        enum type_commande "achat | reservation"
+        int quantite
+        decimal prix_unitaire
+        datetime date_commande
+        date date_reservation "nullable"
+        enum statut "confirmee | en_cours | annulee | refusee | terminee"
+    }
+    NOTIFICATIONMATERIEL {
+        int id_notification PK
+        int id_user FK "recipient"
+        int id_materiel FK "nullable"
+        enum type "commande | stock_bas | rupture | annulation | confirmation | refus | retour"
+        varchar message
+        tinyint lu
+        datetime date_notif
     }
     CATEGORIE_ENERGIE {
         int id_categorie PK
@@ -130,6 +158,10 @@ erDiagram
 | DRONE | MISSIONDRONE | `MissionDrone.id_drone` | RESTRICT |
 | USER | MATERIEL | `Materiel.id_user` | CASCADE |
 | CATEGORIEMATERIEL | MATERIEL | `Materiel.id_categorie` | RESTRICT |
+| MATERIEL | COMMANDEMATERIEL | `CommandeMateriel.id_materiel` | CASCADE (but PHP refuses to delete a material with reservations `en_cours`) |
+| USER | COMMANDEMATERIEL | `CommandeMateriel.id_user` (buyer) | CASCADE |
+| USER | NOTIFICATIONMATERIEL | `NotificationMateriel.id_user` (recipient) | CASCADE |
+| MATERIEL (optional) | NOTIFICATIONMATERIEL | `NotificationMateriel.id_materiel` | SET NULL |
 | USER | PRODUCTION_CONSOMMATION | `Production_Consommation.id_user` | CASCADE |
 | ENERGIE | PRODUCTION_CONSOMMATION | `Production_Consommation.id_energie` | RESTRICT |
 | CATEGORIE_ENERGIE | ENERGIE | `Energie.id_categorie` | RESTRICT |
@@ -152,6 +184,7 @@ There is no pure join table: each N-N relationship goes through an **association
 | USER N ⟷ N DRONE (a user uses several drones, a drone serves several users) | MISSIONDRONE | `date_mission`, `zone`, `statut` |
 | USER N ⟷ N ENERGIE (a user produces/consumes several energies) | PRODUCTION_CONSOMMATION | `type_operation`, `quantite`, `date_operation` |
 | USER N ⟷ N PUBLICATION (a user comments several publications) | COMMENTAIRE | `contenu`, `date_com` |
+| USER N ⟷ N MATERIEL (a farmer buys / reserves other farmers' materials) | COMMANDEMATERIEL | `type_commande`, `quantite`, `prix_unitaire`, `date_reservation`, `statut` |
 
 ### 2.3 One-to-one (1-1)
 
@@ -215,6 +248,34 @@ None.
 | `nom` | VARCHAR(150) | | Equipment name (unique per owner and category, checked in PHP) |
 | `etat` | VARCHAR(50) | | Condition — whitelist: `Neuf`, `Bon état`, `Usé`, `En panne`, `En réparation` |
 | `date_acquisition` | DATE | | Purchase date (not in the future, not before 1950) |
+| `prix` | DECIMAL(10,2) | | Shop: unit price in TND (> 0) |
+| `quantite` | INT UNSIGNED | | Shop: stock (0–9 999), lowered by each purchase / reservation |
+| `mode_offre` | ENUM('vente','reservation','vente_reservation') | | Shop: buy only, reserve only, or both |
+| `seuil_alerte` | INT UNSIGNED | | Shop: owner notified when the stock goes ≤ this value (default 2) |
+
+### CommandeMateriel
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_commande` | INT UNSIGNED | PK | Identifier |
+| `id_materiel` | INT UNSIGNED | FK → Materiel | Ordered material |
+| `id_user` | INT UNSIGNED | FK → User | Buyer (never the owner of the material) |
+| `type_commande` | ENUM('achat','reservation') | | Purchase or reservation |
+| `quantite` | INT UNSIGNED | | Units ordered (1 to the stock at order time) |
+| `prix_unitaire` | DECIMAL(10,2) | | Price copied at order time |
+| `date_commande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
+| `date_reservation` | DATE NULL | | Reservation only: today to today + 90 days |
+| `statut` | ENUM('confirmee','en_cours','annulee','refusee','terminee') | | `achat` = `confirmee`. `reservation` = `en_cours` (waiting for the seller), then `confirmee` (seller accepts), `refusee` (seller refuses, stock restored) or `annulee` (buyer / admin cancels, stock restored); an accepted reservation becomes `terminee` when the seller marks the material as returned (from the reservation date, stock restored) |
+
+### NotificationMateriel
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_notification` | INT UNSIGNED | PK | Identifier |
+| `id_user` | INT UNSIGNED | FK → User | Recipient (owner of the material) |
+| `id_materiel` | INT UNSIGNED NULL | FK → Materiel | Material concerned (NULL if deleted) |
+| `type` | ENUM('commande','stock_bas','rupture','annulation','confirmation','refus','retour') | | New order, low stock, out of stock, cancelled reservation (to the seller); reservation accepted / refused / material returned (to the buyer) |
+| `message` | VARCHAR(255) | | Text shown to the user |
+| `lu` | TINYINT(1) | | 0 = unread (counted in the navbar badge) |
+| `date_notif` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 
 ### Categorie_Energie
 | Column | SQL type | Key | Description |

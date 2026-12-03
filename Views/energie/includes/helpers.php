@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 // Petits helpers d'affichage partagés par les pages du module Énergie (agriculteur et admin).
 
+// Heure de la Tunisie : sans cela PHP utilise le fuseau de php.ini (souvent UTC) et, la nuit,
+// « aujourd'hui » est faux : une date du jour était refusée comme « dans le futur ».
+date_default_timezone_set('Africa/Tunis');
+
 if (!function_exists('e')) {
     // Affiche une valeur en sécurité (anti XSS)
     function e($value): string
@@ -46,4 +50,10 @@ function requireEnergieSchema(EnergieController $controller): void
        . '<code>migration_energie.sql</code> (ou <code>schema.sql</code> puis <code>seed.sql</code> pour repartir de zéro), puis rechargez la page.</p>'
        . '</body></html>';
     exit;
+}
+
+// Nom complet de l'utilisateur connecté (pour les messages de notification)
+function currentUserName(): string
+{
+    return trim(($_SESSION['prenom'] ?? '') . ' ' . ($_SESSION['nom'] ?? ''));
 }

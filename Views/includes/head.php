@@ -11,3 +11,5 @@ $basePath = $basePath ?? '';
 <link rel="stylesheet" href="<?= $basePath ?>assets/css/style.css?v=<?= @filemtime(__DIR__ . '/../assets/css/style.css') ?>">
 <script src="<?= $basePath ?>assets/js/main.js?v=<?= @filemtime(__DIR__ . '/../assets/js/main.js') ?>" defer></script>
 <script src="<?= $basePath ?>assets/js/ui.js?v=<?= @filemtime(__DIR__ . '/../assets/js/ui.js') ?>" defer></script>
+<link rel="stylesheet" href="<?= $basePath ?>assets/css/voice.css?v=<?= @filemtime(__DIR__ . '/../assets/css/voice.css') ?>">
+<script src="<?= $basePath ?>assets/js/voice.js?v=<?= @filemtime(__DIR__ . '/../assets/js/voice.js') ?>" defer></script>

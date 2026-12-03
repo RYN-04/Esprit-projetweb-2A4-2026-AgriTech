@@ -1,7 +1,7 @@
 <?php
 // PAGE : boutique de matériel (entrée du module) — les annonces des AUTRES agriculteurs (JOIN catégorie + vendeur),
 // recherche / filtres (catégorie, achat / réservation, disponible) / tri (prix…), boutons Acheter / Réserver.
-// L'admin consulte la boutique mais ne commande pas (RM10).
+// Un admin achète et réserve comme un agriculteur ; personne ne voit ses propres annonces ici (RM10).
 
 require_once __DIR__ . '/includes/init.php';
 
@@ -16,13 +16,12 @@ $filters = matFilters();
 $annonces = $controller->listBoutique($me, $filters, $sort, $dir);
 $nbDispo = count(array_filter($annonces, fn ($m) => $controller->estDisponible($m)));
 $currentOrder = $sort !== '' ? $sort . '-' . $dir : '';
-$hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filters['mode'] !== '' || $filters['dispo'] !== '' || $currentOrder !== '';
+$hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filters['mode'] !== '' || $filters['dispo'] !== '' || $filters['stock_min'] !== '' || $currentOrder !== '';
 
 [$message, $erreur] = matFlash(
     [],
     [
         'introuvable'  => 'Ce matériel est introuvable.',
-        'admin'        => 'Les administrateurs consultent la boutique mais ne vendent et ne commandent pas : utilisez l\'espace administrateur.',
         'propre'       => 'Ce matériel vous appartient : retrouvez-le dans « Mes annonces ».',
         'indisponible' => "Ce matériel n'est plus disponible.",
     ]
@@ -52,9 +51,6 @@ $hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filter
       <?php require __DIR__ . '/includes/tabs.php'; ?>
 
       <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>
-      <?php if ($isAdmin): ?>
-        <p class="mat-banner info"><?= matIcon('user') ?><span>Vue administrateur : consultation uniquement. Les achats et réservations sont réservés aux agriculteurs.</span></p>
-      <?php endif; ?>
 
       <form method="get" action="materiel.php" class="mat-filters mat-filters-shop" novalidate data-materiel-form="filtre" role="search">
         <label class="mat-filter-search">
@@ -73,18 +69,21 @@ $hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filter
         </label>
         <label>Je veux
           <select name="mode">
-            <option value="">Acheter ou réserver</option>
+            <option value="">Tout</option>
             <option value="achat" <?= $filters['mode'] === 'achat' ? 'selected' : '' ?>>Acheter</option>
             <option value="reservation" <?= $filters['mode'] === 'reservation' ? 'selected' : '' ?>>Réserver</option>
           </select>
         </label>
         <label>Trier par
           <select name="ordre">
-            <option value="">Disponibles d'abord</option>
+            <option value="">Par défaut</option>
             <?php foreach (matBoutiqueSortChoices() as $value => $label): ?>
               <option value="<?= e($value) ?>" <?= $currentOrder === $value ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
           </select>
+        </label>
+        <label>Quantité voulue
+          <input type="number" name="stock_min" min="1" max="<?= MaterielController::QUANTITE_MAX ?>" step="1" placeholder="ex : 2" value="<?= e($filters['stock_min']) ?>">
         </label>
         <label class="mat-check">
           <input type="checkbox" name="dispo" value="1" <?= $filters['dispo'] === '1' ? 'checked' : '' ?>>
@@ -124,9 +123,7 @@ $hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filter
                 <span class="mat-mode <?= e($m['mode_offre']) ?>"><?= e(matModeLabel($m['mode_offre'])) ?></span>
               </div>
               <div class="mat-product-actions">
-                <?php if ($isAdmin): ?>
-                  <span class="mat-muted">Consultation</span>
-                <?php elseif (!$dispo): ?>
+                <?php if (!$dispo): ?>
                   <span class="mat-unavailable"><?= e($raison) ?></span>
                 <?php else: ?>
                   <?php if ($controller->peutAcheter($m)): ?>

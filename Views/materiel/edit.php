@@ -2,7 +2,6 @@
 // PAGE : modifier une de mes annonces (agriculteur : uniquement la sienne, RM6) — prix, stock, mode, seuil inclus
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin);
 
 $pageTitle = 'Modifier une annonce - AgriTech';
 

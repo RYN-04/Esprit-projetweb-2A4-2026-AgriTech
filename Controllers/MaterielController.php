@@ -6,8 +6,9 @@ require_once __DIR__ . '/../Models/Materiel.php';
 require_once __DIR__ . '/CategorieMaterielController.php';
 
 // SQL queries + validation for the Materiel table (joined with CategorieMateriel and User).
-// Farmer: only their own items (the owner is in every WHERE). Admin: every item, owner never changed on edit,
-// and never adds a material (RM18). Phase 2: a material is also a shop listing (price, stock, mode, threshold).
+// Front Office: every user (farmer or admin) manages only their own listings (the owner is in every WHERE).
+// Back Office: the admin moderates every item (owner never changed on edit) but does not add from there (RM18).
+// Phase 2: a material is also a shop listing (price, stock, mode, threshold).
 // Prepared statements only. validate() returns [field => message] (empty array = valid).
 class MaterielController
 {
@@ -228,6 +229,32 @@ class MaterielController
         if (($filters['dispo'] ?? '') === '1') {
             $where[] = "m.quantite > 0 AND m.etat NOT IN ('En panne', 'En réparation')";
         }
+        // Exact mode of the listing (vente | reservation | vente_reservation)
+        $modeOffre = (string) ($filters['mode_offre'] ?? '');
+        if (array_key_exists($modeOffre, self::MODES)) {
+            $where[] = 'm.mode_offre = :mode_offre';
+            $params['mode_offre'] = $modeOffre;
+        }
+        // Stock state: rupture (0), bas (1 to the alert threshold), ok (above the threshold)
+        $stock = (string) ($filters['stock'] ?? '');
+        if ($stock === 'rupture') {
+            $where[] = 'm.quantite = 0';
+        } elseif ($stock === 'bas') {
+            $where[] = 'm.quantite > 0 AND m.quantite <= m.seuil_alerte';
+        } elseif ($stock === 'ok') {
+            $where[] = 'm.quantite > m.seuil_alerte';
+        }
+        // Number of units: between stock_min and stock_max (each optional, whole numbers only)
+        $min = $this->parseEntier((string) ($filters['stock_min'] ?? ''), 0, self::QUANTITE_MAX);
+        if ($min !== null) {
+            $where[] = 'm.quantite >= :stock_min';
+            $params['stock_min'] = $min;
+        }
+        $max = $this->parseEntier((string) ($filters['stock_max'] ?? ''), 0, self::QUANTITE_MAX);
+        if ($max !== null) {
+            $where[] = 'm.quantite <= :stock_max';
+            $params['stock_max'] = $max;
+        }
         return [count($where) > 0 ? ' WHERE ' . implode(' AND ', $where) : '', $params];
     }
 
@@ -335,12 +362,12 @@ class MaterielController
     // Create / Update / Delete
     // ===============================================================
 
-    // RM18: only a farmer can own a material. Returns false (nothing inserted) if the owner is an admin.
+    // The owner (from the session) must be an active account. Returns false (nothing inserted) otherwise.
     public function addMateriel(Materiel $materiel): bool
     {
-        $query = config::getConnexion()->prepare('SELECT role FROM User WHERE id_user = :id');
+        $query = config::getConnexion()->prepare('SELECT statut FROM User WHERE id_user = :id');
         $query->execute(['id' => $materiel->getIdUser()]);
-        if ($query->fetchColumn() !== 'agriculteur') {
+        if ($query->fetchColumn() !== 'actif') {
             return false;
         }
         $sql = 'INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte)

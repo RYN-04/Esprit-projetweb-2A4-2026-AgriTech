@@ -1,9 +1,8 @@
 <?php
-// PAGE : mes annonces (agriculteur) — mon matériel mis en vente / location : stock, prix, mode,
+// PAGE : mes annonces (agriculteur ou admin : chacun voit seulement les siennes) — mon matériel mis en vente / location : stock, prix, mode,
 // compteurs (rupture, stock bas), recherche / filtres / tri, ajout. Chaque agriculteur ne voit que le sien.
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin); // RM18 : l'admin n'a pas d'annonces
 
 $pageTitle = 'Mes annonces - AgriTech';
 $tab = 'annonces';
@@ -23,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors = $controller->validate($me, $values);
         if (count($errors) === 0) {
             $added = $controller->addMateriel($controller->fromForm(null, $me, $values));
-            header('Location: mes_materiels.php?' . ($added ? 'ok=ajoute' : 'erreur=admin'));
+            header('Location: mes_materiels.php?' . ($added ? 'ok=ajoute' : 'erreur=compte'));
             exit;
         }
     }
@@ -44,7 +43,7 @@ $usedCategories = array_values(array_filter($categories, fn ($c) => (int) $c['nb
         'introuvable'  => 'Matériel introuvable.',
         'csrf'         => 'Requête invalide. Rechargez la page et réessayez.',
         'reservations' => 'Impossible de supprimer ce matériel : des réservations sont en cours. Elles doivent être terminées ou annulées avant.',
-        'admin'        => 'Seuls les agriculteurs peuvent mettre du matériel en vente.',
+        'compte'       => "Votre compte doit être actif pour mettre du matériel en vente.",
     ]
 );
 $formOpen = count($errors) > 0 || $errorCsrf !== '' || $stats['total'] === 0; // ouvert s'il y a quelque chose à corriger

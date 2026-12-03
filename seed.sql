@@ -48,7 +48,7 @@ INSERT INTO CategorieMateriel (nom_categorie, description) VALUES
 -- « Petit outillage » reste sans matériel : c'est la catégorie qu'on peut supprimer pendant la démo.
 
 -- Boutique : prix (TND), stock, mode (vente | reservation | vente_reservation), seuil d'alerte du stock.
--- L'admin ne possède pas de matériel (il modère seulement).
+-- L'admin utilise aussi la boutique comme un agriculteur (une annonce) ; il modère depuis l'espace administrateur.
 INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte)
 SELECT u.id_user, c.id_categorie, d.nom, d.etat, d.date_acquisition, d.prix, d.quantite, d.mode_offre, d.seuil_alerte
 FROM (
@@ -62,6 +62,7 @@ FROM (
   UNION ALL SELECT 'leila@agritech.tn', 'Traitement des cultures',  'Pulvérisateur porté 400 L',  'Neuf',          '2026-01-08',  1900.00,  4, 'vente',             4
   UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',  'Bon état',      '2021-03-15', 98000.00,  1, 'vente_reservation', 0
   UNION ALL SELECT 'leila@agritech.tn', 'Outils de travail du sol', 'Herse rotative 3 m',         'Usé',           '2016-10-02',  2300.00,  2, 'vente',             1
+  UNION ALL SELECT 'admin@agritech.tn', 'Transport',                'Chariot de récolte',         'Bon état',      '2022-04-10',   650.00,  5, 'vente_reservation', 2
 ) AS d
 JOIN User u ON u.email = d.email
 JOIN CategorieMateriel c ON c.nom_categorie = d.cat;

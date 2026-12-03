@@ -2,7 +2,6 @@
 // PAGE : supprime une de mes annonces (POST + CSRF uniquement, puis redirection)
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: mes_materiels.php');

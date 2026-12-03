@@ -39,6 +39,10 @@ function matFilters(): array
         'id_user'      => matParam($_GET, 'id_user'),
         'mode'         => matParam($_GET, 'mode'),  // boutique : achat | reservation
         'dispo'        => matParam($_GET, 'dispo'), // boutique : '1' = seulement le matériel disponible
+        'mode_offre'   => matParam($_GET, 'mode_offre'), // mode exact : vente | reservation | vente_reservation
+        'stock'        => matParam($_GET, 'stock'),      // état du stock : rupture | bas | ok
+        'stock_min'    => matParam($_GET, 'stock_min'),  // nombre d'unités minimum
+        'stock_max'    => matParam($_GET, 'stock_max'),  // nombre d'unités maximum
     ];
 }
 

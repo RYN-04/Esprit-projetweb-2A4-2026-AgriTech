@@ -1,9 +1,8 @@
 <?php
-// PAGE : acheter ou réserver un matériel de la boutique (agriculteur, jamais le sien).
+// PAGE : acheter ou réserver un matériel de la boutique (agriculteur ou admin, jamais le sien).
 // GET ?id=…&type=achat|reservation : formulaire. POST : validation PHP (RM10–RM14) puis commande en transaction (RM12, RM15).
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin); // RM10 : l'admin ne commande pas
 
 $pageTitle = 'Commander du matériel - AgriTech';
 
@@ -40,7 +39,7 @@ if ($isPost) {
     if (!csrfCheck()) {
         $errorCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $cc->validate($materiel, $me, (string) $_SESSION['role'], $values);
+        $errors = $cc->validate($materiel, $me, $values);
         if (count($errors) === 0) {
             $commande = new CommandeMateriel(
                 null,

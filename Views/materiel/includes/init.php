@@ -17,15 +17,7 @@ $basePath = '../';
 $currentPage = 'materiel';
 // RM6 : le propriétaire / l'acheteur vient toujours de la session, jamais d'un formulaire
 $me = (int) $_SESSION['id_user'];
-// RM10 / RM18 : un admin consulte la boutique mais n'a pas d'annonces et ne commande pas
+// Dans le Front Office, un admin est un utilisateur comme les autres (annonces, achats, réservations, notifications).
+// $isAdmin sert seulement à afficher le lien vers l'espace administrateur.
 $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
-$nbNotifs = $isAdmin ? 0 : (new NotificationMaterielController())->countUnread($me);
-
-// Pages réservées aux agriculteurs (annonces, commandes, notifications) : l'admin est renvoyé vers la boutique
-function matRequireFarmer(bool $isAdmin): void
-{
-    if ($isAdmin) {
-        header('Location: materiel.php?erreur=admin');
-        exit;
-    }
-}
+$nbNotifs = (new NotificationMaterielController())->countUnread($me);

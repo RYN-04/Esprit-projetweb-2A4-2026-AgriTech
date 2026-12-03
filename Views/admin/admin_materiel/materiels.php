@@ -1,6 +1,6 @@
 <?php
 // PAGE : toutes les annonces de matériel (admin) — liste avec catégorie et propriétaire (JOIN), prix / stock / mode,
-// recherche / filtres / tri, compteurs de la boutique. RM18 : l'admin ne crée pas de matériel (modération seulement).
+// recherche / filtres / tri, compteurs de la boutique. RM18 : pas d'ajout depuis l'espace administrateur (l'admin publie ses annonces depuis le site, « Mes annonces »).
 
 require_once __DIR__ . '/includes/init.php';
 
@@ -44,7 +44,7 @@ $commandes = (new CommandeMaterielController())->getStats();
             <div>
               <p class="mat-eyebrow">Module matériel</p>
               <h1>Boutique de matériel</h1>
-              <p>Les annonces de tous les agriculteurs. Vous pouvez les modifier ou les supprimer ; seuls les agriculteurs publient du matériel.</p>
+              <p>Les annonces de tous les utilisateurs : vous pouvez les modifier ou les supprimer ici. Pour publier, acheter ou réserver, passez par le site (« Mes annonces » / « Boutique »).</p>
             </div>
           </div>
           <?php require __DIR__ . '/includes/tabs.php'; ?>

@@ -3,7 +3,6 @@
 // Non lues en premier ; actions en POST + CSRF (notif_action.php).
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin);
 
 $pageTitle = 'Notifications - AgriTech';
 $tab = 'notifications';

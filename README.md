@@ -23,7 +23,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
-- 🚜 **Matériel agricole**: the farmer's own equipment (add / edit / delete), grouped by category, with condition and purchase date; search, filters, sort, per-category counts and a broken-equipment alert
+- 🚜 **Matériel agricole — shop between farmers**: each farmer publishes listings (price, stock, mode: sale / reservation / both, low-stock threshold) and buys or reserves the other farmers' equipment. An order lowers the stock in a transaction (no overselling); reservations can be cancelled (stock restored). The owner is notified of each order, of low stock and of out-of-stock (badge on the navbar). Tabs: Boutique · Mes annonces · Mes commandes · Notifications
 - ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
@@ -32,7 +32,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Back Office (administrator — olive, sage & beige theme)
 - 📊 Dashboard
 - 👥 **Complete user management**: CRUD, roles, search/filter, access control
-- **Matériel**: equipment categories CRUD (a used category cannot be deleted) and all farmers' equipment (search, filters by category / condition / owner, sort, add for a farmer, edit, delete)
+- **Matériel**: equipment categories CRUD (a used category cannot be deleted), moderation of all listings (search, filters, sort, edit, delete — no add form in the Back Office; an admin publishes, buys and reserves from the Front Office like a farmer), all orders (filters, cancel a running reservation) and shop figures
 - Module administration: drones, matériel, énergie (shared energy sources; categories are fixed: Durable / Non durable), forum (moderation), plantes
 
 ### Cross-cutting
@@ -92,6 +92,7 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
    - `migration_face_id.sql` — `User.face_descriptor`
    - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
+   - `migration_boutique.sql` — shop: `Materiel.prix / quantite / mode_offre / seuil_alerte`, tables `CommandeMateriel`, `NotificationMateriel` (import after `migration_materiel.sql`)
 
 ## ⚙️ Configuration
 
@@ -114,7 +115,7 @@ If your MySQL setup differs, edit these values locally and do not commit them.
 | Login | http://localhost/web/AgriTech/Views/login.php |
 | Sign-up | http://localhost/web/AgriTech/Views/register.php |
 | Back Office (dashboard) | http://localhost/web/AgriTech/Views/admin/dashboard.php |
-| Matériel (farmer) | http://localhost/web/AgriTech/Views/materiel/materiel.php |
+| Matériel — shop (farmer) | http://localhost/web/AgriTech/Views/materiel/materiel.php |
 | Matériel (admin) | http://localhost/web/AgriTech/Views/admin/admin_materiel/materiels.php |
 
 ## 🔑 Test accounts
@@ -123,9 +124,9 @@ Created by `seed.sql` (local test values only; passwords are stored hashed with 
 
 | Role | Email | Password | Notes |
 |---|---|---|---|
-| Admin | `admin@agritech.tn` | `Admin1234` | Back Office; owns 1 equipment item |
-| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 equipment items (1 broken), a private energy source, energy records |
-| Farmer | `leila@agritech.tn` | `Farmer1234` | 4 equipment items (1 under repair), energy records |
+| Admin | `admin@agritech.tn` | `Admin1234` | Back Office (moderation); in the Front Office also a shop user with 1 listing (« Chariot de récolte ») |
+| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 listings (1 broken, 1 out of stock because Leila reserved it), bought 2 sprayers from Leila, 2 unread notifications; a private energy source, energy records |
+| Farmer | `leila@agritech.tn` | `Farmer1234` | 5 listings (1 under repair, 1 at its low-stock threshold), a running reservation, 2 unread notifications; energy records |
 | Farmer (inactive) | `karim@agritech.tn` | `Farmer1234` | Status `inactif`: login is refused; has a pending account-closing request (dashboard notification) |
 
 ### Reset the database

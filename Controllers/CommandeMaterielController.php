@@ -37,16 +37,13 @@ class CommandeMaterielController
     }
 
     // $materiel = row of getMaterielById(). $data keys: type_commande, quantite, date_reservation (raw strings).
-    // Key '_global' = the order is impossible whatever is typed (own item, admin, unavailable).
-    public function validate(array $materiel, int $idAcheteur, string $roleAcheteur, array $data): array
+    // Key '_global' = the order is impossible whatever is typed (own item, unavailable).
+    public function validate(array $materiel, int $idAcheteur, array $data): array
     {
         $mc = new MaterielController();
         $errors = [];
 
-        // RM10: never your own material, admins do not order, the seller's account must be active
-        if ($roleAcheteur !== 'agriculteur') {
-            return ['_global' => 'Les administrateurs ne peuvent pas acheter ni réserver de matériel.'];
-        }
+        // RM10: never your own material (any role), the seller's account must be active
         if ((int) $materiel['id_user'] === $idAcheteur) {
             return ['_global' => 'Vous ne pouvez pas commander votre propre matériel.'];
         }

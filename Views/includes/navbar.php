@@ -19,9 +19,9 @@ $modules = [
     'Plantes et traitements'=> ['plantes',  'plantes/plantes.php',        'Gestion des plantes et des traitements'],
 ];
 $logoBase = $basePath ?? '';
-// Pastille du module Matériel : notifications non lues de la boutique (agriculteur connecté uniquement)
+// Pastille du module Matériel : notifications non lues de la boutique (tout utilisateur connecté, admin compris)
 $navBadges = [];
-if (isset($_SESSION['id_user']) && ($_SESSION['role'] ?? '') === 'agriculteur') {
+if (isset($_SESSION['id_user'])) {
     require_once __DIR__ . '/../../Controllers/NotificationMaterielController.php';
     $navBadges['materiel'] = (new NotificationMaterielController())->countUnread((int) $_SESSION['id_user']);
 }

@@ -3,7 +3,6 @@
 // lire (une), lire_tout, supprimer_lues. Le destinataire est toujours dans la requête SQL.
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: notifications.php');

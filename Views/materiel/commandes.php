@@ -3,7 +3,6 @@
 // et les commandes reçues sur mes annonces. Filtres type / statut. JOIN commande + matériel + catégorie + utilisateurs.
 
 require_once __DIR__ . '/includes/init.php';
-matRequireFarmer($isAdmin);
 
 $pageTitle = 'Mes commandes - AgriTech';
 $tab = 'commandes';

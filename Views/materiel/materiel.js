@@ -1,5 +1,6 @@
-// AgriTech — contrôles de saisie du module Matériel (mêmes règles que MaterielController.php
-// et CategorieMaterielController.php). Formulaires : <form data-materiel-form="categorie|materiel|filtre" novalidate>.
+// AgriTech — contrôles de saisie du module Matériel (mêmes règles que MaterielController.php,
+// CategorieMaterielController.php et CommandeMaterielController.php).
+// Formulaires : <form data-materiel-form="categorie|materiel|commande|filtre" novalidate>.
 // Si une erreur est trouvée, le formulaire n'est PAS envoyé. Le contrôle PHP reste obligatoire
 // (unicité des noms et existence en base sont vérifiées par PHP uniquement).
 
@@ -9,6 +10,25 @@
   var ETATS = ['Neuf', 'Bon état', 'Usé', 'En panne', 'En réparation'];
   var DATE_MIN = '1950-01-01';
   var NAME_PATTERN = /^[\p{L}\p{N} '\-&,.()\/]+$/u; // lettres, chiffres, espace et ' - & , . ( ) /
+  var MODES = ['vente', 'reservation', 'vente_reservation'];
+  var PRIX_MAX = 9999999.99;
+  var QUANTITE_MAX = 9999;
+  var SEUIL_MAX = 999;
+
+  // Prix : '1200', '1 200,5' ou '1200.50' -> nombre ; null si pas un prix > 0 avec 2 décimales maximum
+  function parsePrix(raw) {
+    var v = raw.replace(/\s/g, '').replace(',', '.');
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(v)) { return null; }
+    var n = Number(v);
+    return (n > 0 && n <= PRIX_MAX) ? n : null;
+  }
+
+  // Nombre entier entre min et max, sinon null ('3.5', '-1', 'abc' refusés)
+  function parseEntier(raw, min, max) {
+    if (!/^\d{1,6}$/.test(raw)) { return null; }
+    var n = Number(raw);
+    return (n >= min && n <= max) ? n : null;
+  }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -58,10 +78,6 @@
 
     materiel: function (form) {
       var errors = {};
-      // propriétaire : seulement sur le formulaire d'ajout admin
-      if (form.elements.id_user && !isId(valueOf(form, 'id_user'))) {
-        errors.id_user = 'Choisissez un propriétaire valide (compte actif).';
-      }
       var msg = checkName(valueOf(form, 'nom'), 'Le nom du matériel', 2, 150);
       if (msg) { errors.nom = msg; }
       if (!isId(valueOf(form, 'id_categorie'))) { errors.id_categorie = 'Choisissez une catégorie valide.'; }
@@ -79,12 +95,67 @@
       } else if (date < DATE_MIN) {
         errors.date_acquisition = "La date d'acquisition doit être après le 01/01/1950.";
       }
+
+      // Boutique : prix, stock, mode, seuil d'alerte
+      if (parsePrix(valueOf(form, 'prix')) === null) {
+        errors.prix = 'Le prix doit être un nombre supérieur à 0 (2 décimales maximum).';
+      }
+      if (parseEntier(valueOf(form, 'quantite'), 0, QUANTITE_MAX) === null) {
+        errors.quantite = 'Le stock doit être un nombre entier entre 0 et ' + QUANTITE_MAX + '.';
+      }
+      if (MODES.indexOf(valueOf(form, 'mode_offre')) === -1) {
+        errors.mode_offre = 'Choisissez « Vente », « Réservation » ou « Vente et réservation ».';
+      }
+      if (parseEntier(valueOf(form, 'seuil_alerte'), 0, SEUIL_MAX) === null) {
+        errors.seuil_alerte = "Le seuil d'alerte doit être un nombre entier entre 0 et " + SEUIL_MAX + '.';
+      }
+      return errors;
+    },
+
+    // Achat / réservation : les bornes viennent du serveur (max = stock, min / max de la date)
+    commande: function (form) {
+      var errors = {};
+      var checked = form.querySelector('input[name="type_commande"]:checked');
+      var type = checked ? checked.value : '';
+      if (type !== 'achat' && type !== 'reservation') {
+        errors.type_commande = 'Choisissez « Acheter » ou « Réserver ».';
+      }
+
+      var qInput = form.elements.quantite;
+      var stock = Number(qInput.max) || 0;
+      if (parseEntier(valueOf(form, 'quantite'), 1, stock) === null) {
+        errors.quantite = 'La quantité doit être un nombre entier entre 1 et ' + stock + ' (stock disponible).';
+      }
+
+      if (type === 'reservation') {
+        var dInput = form.elements.date_reservation;
+        var date = valueOf(form, 'date_reservation');
+        if (date === '') {
+          errors.date_reservation = 'La date de réservation est obligatoire.';
+        } else if (!isValidDate(date)) {
+          errors.date_reservation = 'Date invalide.';
+        } else if (date < (dInput.min || todayString())) {
+          errors.date_reservation = 'La date de réservation ne peut pas être dans le passé.';
+        } else if (dInput.max && date > dInput.max) {
+          errors.date_reservation = "La réservation est possible au maximum 90 jours à l'avance.";
+        }
+      }
       return errors;
     },
 
     filtre: function (form) {
       var errors = {};
       if (valueOf(form, 'q').length > 150) { errors.q = 'Recherche trop longue (150 caractères maximum).'; }
+      // nombre en stock : entiers 0–9999, minimum ≤ maximum (PHP ignore simplement une valeur invalide)
+      var min = form.elements.stock_min ? valueOf(form, 'stock_min') : '';
+      var max = form.elements.stock_max ? valueOf(form, 'stock_max') : '';
+      var minOk = min === '' || parseEntier(min, 0, QUANTITE_MAX) !== null;
+      var maxOk = max === '' || parseEntier(max, 0, QUANTITE_MAX) !== null;
+      if (!minOk) { errors.stock_min = 'Nombre entier entre 0 et ' + QUANTITE_MAX + '.'; }
+      if (!maxOk) { errors.stock_max = 'Nombre entier entre 0 et ' + QUANTITE_MAX + '.'; }
+      if (minOk && maxOk && min !== '' && max !== '' && Number(min) > Number(max)) {
+        errors.stock_max = 'Le maximum doit être supérieur ou égal au minimum.';
+      }
       return errors;
     }
   };
@@ -98,6 +169,16 @@
   }
 
   function showError(input, message) {
+    // boutons radio (RadioNodeList) : l'erreur va sous le groupe entier
+    if (!input.classList && input.length) {
+      var group = input[0].closest('fieldset') || input[0].parentNode;
+      group.classList.add('invalid');
+      var msg = document.createElement('span');
+      msg.className = 'field-error';
+      msg.textContent = message;
+      group.appendChild(msg);
+      return;
+    }
     input.classList.add('invalid');
     if (input._combo) { input._combo.classList.add('invalid'); } // liste personnalisée : bordure rouge sur le bouton
     var span = document.createElement('span');
@@ -114,7 +195,7 @@
       var input = form.elements[name];
       if (!input) { return; }
       showError(input, errors[name]);
-      if (!first) { first = input; }
+      if (!first) { first = (!input.classList && input.length) ? input[0] : input; }
     });
     return first;
   }
@@ -342,8 +423,32 @@
     });
   }
 
+  // Formulaire de commande : la date ne concerne que la réservation, le total suit la quantité
+  function initCommande() {
+    var form = document.querySelector('form[data-materiel-form="commande"]');
+    if (!form) { return; }
+    var prix = Number(form.dataset.prix) || 0;
+    var dateField = form.querySelector('[data-reservation-only]');
+    var total = form.querySelector('[data-total]');
+    var format = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function typeChoisi() {
+      var checked = form.querySelector('input[name="type_commande"]:checked');
+      return checked ? checked.value : '';
+    }
+    function update() {
+      if (dateField) { dateField.classList.toggle('mat-hidden', typeChoisi() !== 'reservation'); }
+      var q = parseInt(form.elements.quantite.value, 10);
+      if (total) { total.textContent = format.format(prix * (q > 0 ? q : 0)).replace(/ | /g, ' ') + ' TND'; }
+    }
+    form.addEventListener('change', update);
+    form.elements.quantite.addEventListener('input', update);
+    update();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('select[data-searchable]').forEach(makeCombo);
+    initCommande();
     initAddPanel();
     initCounters();
     initAutoFilters();

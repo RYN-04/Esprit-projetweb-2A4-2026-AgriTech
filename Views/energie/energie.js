@@ -51,7 +51,14 @@
       var errors = {};
       var msg = checkName(valueOf(form, 'nom_energie'), 'Le nom', 100);
       if (msg) { errors.nom_energie = msg; }
-      if (valueOf(form, 'id_categorie') === '') { errors.id_categorie = 'Choisissez une catégorie valide.'; }
+      var choix = valueOf(form, 'id_categorie');
+      if (choix === '') {
+        errors.id_categorie = 'Choisissez une catégorie valide.';
+      } else if (choix === 'autres') {
+        // « Autres » : le nom de la nouvelle catégorie est obligatoire
+        msg = checkName(valueOf(form, 'nouvelle_categorie'), 'Le nom de la catégorie', 100);
+        if (msg) { errors.nouvelle_categorie = msg; }
+      }
       msg = checkName(valueOf(form, 'type'), 'Le type', 50);
       if (msg) { errors.type = msg; }
       return errors;
@@ -113,10 +120,26 @@
     input.insertAdjacentElement('afterend', span);
   }
 
+  // Liste des catégories : « Autres » affiche le champ « nouvelle catégorie », les autres choix le cachent
+  function setupAutres(form) {
+    var select = form.elements.id_categorie;
+    var zone = form.querySelector('.js-autre');
+    if (!select || !zone || select.tagName !== 'SELECT') { return; }
+
+    function update() {
+      var show = select.value === 'autres';
+      zone.hidden = !show;
+      if (show) { form.elements.nouvelle_categorie.focus(); }
+    }
+    select.addEventListener('change', update);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('form[data-energie-form]').forEach(function (form) {
       var rule = RULES[form.dataset.energieForm];
       if (!rule) { return; }
+
+      if (form.dataset.energieForm === 'energie') { setupAutres(form); }
 
       form.addEventListener('submit', function (event) {
         clearErrors(form);

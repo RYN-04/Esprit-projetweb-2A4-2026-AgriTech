@@ -68,7 +68,7 @@ $idHidden = $id;
   <body>
     <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-    <main class="container en-main">
+    <main class="container en-main en-form-page">
       <div class="en-head"><div><h1>Modifier un enregistrement</h1><p>Corrigez les informations de cette opération.</p></div></div>
       <section class="en-card">
         <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>

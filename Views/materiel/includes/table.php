@@ -1,5 +1,6 @@
 <?php
-// Liste du matériel (tableau sur grand écran, cartes sur mobile via data-label). Agriculteur et admin.
+// Liste des annonces (tableau sur grand écran, cartes sur mobile via data-label). Agriculteur et admin.
+// La date d'acquisition reste visible dans le formulaire de modification et triable via « Trier par ».
 // Variables attendues : $materiels, $sort, $dir, $filters, $editUrl, $deleteUrl, $emptyText ;
 // optionnel : $showOwner (admin : colonne propriétaire), $emptyAction (HTML d'un bouton dans l'état vide)
 $showOwner = $showOwner ?? false;
@@ -21,18 +22,22 @@ $nb = count($materiels);
           <th scope="col"><?= matSortLink('Matériel', 'nom', $sort, $dir, $filters) ?></th>
           <th scope="col"><?= matSortLink('Catégorie', 'categorie', $sort, $dir, $filters) ?></th>
           <th scope="col"><?= matSortLink('État', 'etat', $sort, $dir, $filters) ?></th>
-          <th scope="col"><?= matSortLink('Acquis le', 'date_acquisition', $sort, $dir, $filters) ?></th>
+          <th scope="col" class="num"><?= matSortLink('Prix', 'prix', $sort, $dir, $filters) ?></th>
+          <th scope="col"><?= matSortLink('Stock', 'stock', $sort, $dir, $filters) ?></th>
+          <th scope="col">Mode</th>
           <?php if ($showOwner): ?><th scope="col"><?= matSortLink('Propriétaire', 'proprietaire', $sort, $dir, $filters) ?></th><?php endif; ?>
           <th scope="col"><span class="mat-sr">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         <?php foreach ($materiels as $m): ?>
-          <tr class="<?= $m['etat'] === 'En panne' ? 'is-panne' : '' ?>">
+          <tr class="<?= $m['etat'] === 'En panne' || (int) $m['quantite'] === 0 ? 'is-panne' : '' ?>">
             <td class="mat-cell-title" data-label="Matériel"><strong><?= e($m['nom']) ?></strong></td>
             <td data-label="Catégorie"><?= e($m['nom_categorie']) ?></td>
             <td data-label="État"><span class="mat-tag <?= matEtatClass($m['etat']) ?>"><?= e($m['etat']) ?></span></td>
-            <td data-label="Acquis le"><?= e(date('d/m/Y', strtotime($m['date_acquisition']))) ?></td>
+            <td class="num" data-label="Prix"><strong><?= e(matPrix($m['prix'])) ?></strong></td>
+            <td data-label="Stock"><?= matStockBadge($m) ?></td>
+            <td data-label="Mode"><span class="mat-mode <?= e($m['mode_offre']) ?>"><?= e(matModeLabel($m['mode_offre'])) ?></span></td>
             <?php if ($showOwner): ?>
               <td data-label="Propriétaire"><span><?= e($m['prenom_user'] . ' ' . $m['nom_user']) ?><small class="mat-block"><?= e($m['email_user']) ?></small></span></td>
             <?php endif; ?>

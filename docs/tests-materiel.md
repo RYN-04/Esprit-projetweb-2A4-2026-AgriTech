@@ -1,32 +1,61 @@
-# Tests manuels — module Matériel (CategorieMateriel ⟶ Materiel)
+# Tests manuels — module Matériel (CategorieMateriel ⟶ Materiel ⟶ CommandeMateriel, NotificationMateriel)
 
-Prérequis : `schema.sql` + `seed.sql` importés (ou `migration_materiel.sql` sur une base existante), comptes de test de `seed.sql` : admin `admin@agritech.tn`, agriculteurs A = `sami@agritech.tn` et B = `leila@agritech.tn` (voir README, « Test accounts »).
+Prérequis : `schema.sql` + `seed.sql` importés (ou `migration_materiel.sql` puis `migration_boutique.sql` sur une base existante), comptes de test de `seed.sql` : admin `admin@agritech.tn`, agriculteurs A = `sami@agritech.tn` et B = `leila@agritech.tn` (voir README, « Test accounts »).
 Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](guide-tests-materiel.md).
-✅ = testé sur XAMPP le 30/11/2026 (navigateur + requêtes forgées).
+✅ = testé sur XAMPP (phase 1 le 30/11/2026, boutique le 01/12/2026 : navigateur + requêtes forgées + tests PHP en ligne de commande). Une case sans ✅ n'a pas encore été testée.
 
 ## Admin — catégories (`Views/admin/admin_materiel/categories.php`)
 - [x] ✅ Ajouter, modifier, supprimer une catégorie (avec ou sans description).
 - [x] ✅ Nom vide, 1 caractère, caractères interdits (`<i>`), description > 255 → erreur JS (formulaire non envoyé) puis erreur PHP (JS désactivé / requête forgée).
 - [x] ✅ RM1 : `  TRACTEURS ` alors que « Tracteurs » existe → « Une catégorie porte déjà ce nom. »
 - [x] ✅ RM2 : bouton Supprimer désactivé si la catégorie est utilisée ; POST forgé → « Impossible de supprimer cette catégorie… ».
-- [x] ✅ Colonnes « Matériels » / « En panne » calculées par `LEFT JOIN` + `GROUP BY` ; le nombre ouvre la liste filtrée.
+- [x] ✅ Colonnes « Matériels » / « En panne » calculées par `LEFT JOIN` + `GROUP BY` ; recherche et tri.
 
-## Admin — matériel (`Views/admin/admin_materiel/materiels.php`)
-- [x] ✅ Liste de tout le matériel avec catégorie et propriétaire (JOIN), compteurs total / en panne / en réparation.
-- [x] ✅ Recherche, filtres catégorie / état / propriétaire, tri sur chaque colonne, Réinitialiser.
-- [x] ✅ Ajouter pour un agriculteur : propriétaire vide, état hors liste (forgé), date future → erreurs JS puis PHP.
-- [x] ✅ Modifier : le propriétaire est affiché mais ne peut pas changer (RM7). Supprimer avec popup de confirmation.
+## Admin — annonces (`Views/admin/admin_materiel/materiels.php`)
+- [x] ✅ Pas de formulaire d'ajout dans l'espace administrateur (RM18) ; liste avec catégorie, propriétaire, prix, stock, mode ; compteurs rupture / stock bas / ventes / réservations / montant.
+- [x] ✅ Modifier : prix `2 150,75` et stock enregistrés, propriétaire inchangé (RM7) ; prix `-5`, stock `abc`, mode `troc` → erreurs PHP.
+- [x] ✅ Supprimer un matériel avec une réservation en cours → refusé (RM17).
 
-## Agriculteur (`Views/materiel/materiel.php`)
-- [x] ✅ Ne voit que son matériel ; compteurs, alerte « en panne », pastilles par catégorie (nombre de SON matériel).
-- [x] ✅ Ajouter / modifier / supprimer son matériel.
-- [x] ✅ Refusés (JS puis PHP) : nom vide, 1 caractère, `<script>`, catégorie vide ou inexistante (`99999` forgé), état hors liste, date vide, `2021-02-30`, date future, date avant 1950.
-- [x] ✅ RM5 : même nom (casse différente) dans la même catégorie → « …déjà un matériel portant ce nom dans cette catégorie. »
+## Admin — commandes (`Views/admin/admin_materiel/commandes.php`)
+- [x] ✅ Liste de toutes les commandes (acheteur, vendeur, montant, statut), compteurs.
+- [x] ✅ Annuler une réservation en cours → stock rendu, vendeur et acheteur notifiés.
+- [x] ✅ Recherche (matériel, acheteur ou vendeur), filtres type / statut, tri par montant, paramètres forgés ignorés.
+
+## Agriculteur — mes annonces (`Views/materiel/mes_materiels.php`)
+- [x] ✅ Plus de bouton jaune « Ajouter » ; ajout dans le panneau « Mettre du matériel en vente ».
+- [x] ✅ JS puis PHP : prix `0` / `12,345` / vide, stock `2.5` / `10000`, mode vide, seuil `-1` / `1000` refusés ; `1 250,50` accepté.
+- [x] ✅ Compteurs et bandeau rupture ; montant des commandes reçues (annulées exclues).
+- [x] ✅ RM5 (même nom dans la même catégorie) et RM6 (matériel d'un autre → introuvable) toujours appliqués.
+
+## Agriculteur — boutique et commandes (`materiel.php`, `commander.php`, `commandes.php`)
+- [x] ✅ La boutique ne montre que le matériel des autres agriculteurs actifs ; matériel en rupture / en panne / en réparation grisé, sans bouton.
+- [x] ✅ Achat de 4 pulvérisateurs : total en direct, stock 4 → 0, commande « Confirmée », vendeur notifié (commande + rupture).
+- [x] ✅ RM12 : commande de 4 quand il en reste 3 → refusée ; prix forgé ignoré (prix relu dans la base).
+- [x] ✅ RM15 : stock qui passe sous le seuil → notification « stock bas » (une seule fois) ; à 0 → « rupture » (test PHP en ligne de commande).
+- [x] ✅ Réservation : champ date affiché seulement pour « Réserver » ; date vide / passée / > 90 jours refusée (JS puis PHP) ; stock baissé puis rendu à l'annulation.
+- [x] ✅ RM10 / RM11 / RM13 (requêtes forgées) : son propre matériel, achat d'un matériel « réservation seulement », matériel en réparation ou à 0, quantité `1.5`, type inconnu → refusés.
+- [x] ✅ Annuler deux fois, annuler la réservation d'un autre, `annuler.php` en GET → refusés.
+- [ ] Deux acheteurs qui valident le dernier exemplaire **exactement au même instant** (protégé par `SELECT … FOR UPDATE`, non reproduit à la main).
+
+## Cycle d'une réservation (`commandes.php?vue=recues`, `reservation_action.php`) — 01/12/2026
+- [x] ✅ Nouvelle réservation « En attente » ; le vendeur voit Accepter / Refuser et le compteur « à accepter ».
+- [x] ✅ Accepter → « Confirmée », acheteur notifié ; accepter deux fois ou « rendu » avant la date → refusé.
+- [x] ✅ Rendu (date atteinte) → « Terminée », stock 0 → 1, acheteur notifié ; Refuser → « Refusée », stock 1 → 3, acheteur notifié.
+- [x] ✅ L'acheteur peut annuler une réservation acceptée (date non passée) ; suppression d'une annonce avec réservation acceptée → refusée.
+- [x] ✅ Réservation d'un autre vendeur, action inconnue, sans CSRF, en GET → refusé / rien ne change.
+- [x] ✅ `migration_reservations.sql` sur une base existante : les réservations « en_cours » restent valides (en attente).
+
+## Notifications (`Views/materiel/notifications.php`)
+- [x] ✅ Pastille rouge sur le lien « Matériel agricole » de la navbar et sur l'onglet ; disparaît après « Tout marquer comme lu ».
+- [x] ✅ Filtre par type, bouton ✓ d'une notification, « Supprimer les lues » (les non lues restent) ; marquer la notification d'un autre utilisateur → rien ne change.
+
+## Admin dans le Front Office (utilisateur comme un agriculteur)
+- [x] ✅ Mêmes 4 onglets ; « Mes annonces » avec son matériel et son stock ; publication d'une annonce depuis le site ; aucun formulaire d'ajout dans l'espace administrateur.
+- [x] ✅ Ses propres annonces n'apparaissent pas dans sa boutique ; commander la sienne → refusé ; achat chez Leila → Leila notifiée.
+- [x] ✅ Sami achète le chariot de l'admin → l'admin reçoit « Commande » + « Stock bas », pastille dans la navbar.
 
 ## Sécurité
-- [x] ✅ Visiteur sur `Views/materiel/materiel.php` → page de connexion.
-- [x] ✅ Agriculteur sur `Views/admin/admin_materiel/materiels.php` → 403.
-- [x] ✅ A ouvre `edit.php?id=<matériel de B>` ou POST `edit.php` / `delete.php` avec cet id → « Matériel introuvable », rien ne change (RM6).
-- [x] `id_user` ajouté dans un POST agriculteur → ignoré (propriétaire = session ; vérifié dans le code, `materiel.php` ne lit pas ce champ).
-- [x] ✅ POST sans jeton CSRF (ajout / suppression) → refusé ; `categorie_delete.php?id=…` en GET → rien n'est supprimé.
-- [x] ✅ `?tri=x;drop&sens=zz&etat[]=1&id_categorie=abc` → pas d'erreur, valeurs ignorées (tri en liste blanche, requêtes préparées).
+- [x] ✅ Visiteur sur les pages du module → page de connexion.
+- [x] ✅ Agriculteur sur les pages admin → 403.
+- [x] ✅ POST sans jeton CSRF → refusé ; suppressions / annulations en GET → rien ne change.
+- [x] ✅ `?tri=x;drop&sens=zz&etat[]=1&id_categorie=abc`, `quantite[]=1` → pas d'erreur affichée, valeurs ignorées (listes blanches, requêtes préparées).

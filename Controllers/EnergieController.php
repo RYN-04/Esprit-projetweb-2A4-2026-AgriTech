@@ -3,16 +3,20 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Models/Energie.php';
+require_once __DIR__ . '/../Models/CategorieEnergie.php';
 require_once __DIR__ . '/../Models/ProductionConsommation.php';
+require_once __DIR__ . '/../Models/NotificationMateriel.php';
+require_once __DIR__ . '/NotificationMaterielController.php';
 
 // All SQL queries + validation for the Energie module:
-// Categorie_Energie (fixed: Durable / Non durable, read-only), Energie and Production_Consommation.
+// Categorie_Energie (admin: full CRUD; farmer: can create one through the "Autres" choice), Energie and Production_Consommation.
 // Energie.id_user: NULL = source created by an admin (visible to everyone), otherwise private to that farmer.
 // Prepared statements only. Validate methods return an array [field => message] (empty = valid).
 class EnergieController
 {
     public const TYPES_OPERATION = ['Production', 'Consommation'];
     public const QUANTITE_MAX = 99999999.99; // DECIMAL(10,2)
+    public const AUTRES = 'autres'; // valeur du choix « Autres » dans la liste des catégories
 
     // false if the database was not updated yet (columns Production_Consommation.quantite / Energie.id_user missing)
     public function schemaIsUpToDate(): bool
@@ -63,19 +67,44 @@ class EnergieController
         return ($value > 0 && $value <= self::QUANTITE_MAX) ? $value : null;
     }
 
-    public function validateEnergie(string $nom, int $idCategorie, string $type): array
+    // $choixCategorie = valeur de la liste : un id (« 3 ») ou « autres ».
+    // Avec « autres », $nouvelleCategorie doit contenir le nom de la nouvelle catégorie.
+    public function validateEnergie(string $nom, string $choixCategorie, string $nouvelleCategorie, string $type): array
     {
         $errors = [];
         $msg = $this->validateNom($nom);
         if ($msg !== '') {
             $errors['nom_energie'] = $msg;
         }
-        if ($idCategorie <= 0 || $this->getCategorieById($idCategorie) === null) {
+
+        if ($choixCategorie === self::AUTRES) {
+            $msg = $this->validateNom($nouvelleCategorie);
+            if ($msg !== '') {
+                $errors['nouvelle_categorie'] = str_replace('Le nom', 'Le nom de la catégorie', $msg);
+            }
+        } elseif ((int) $choixCategorie <= 0 || $this->getCategorieById((int) $choixCategorie) === null) {
             $errors['id_categorie'] = 'Choisissez une catégorie valide.';
         }
+
         $msg = $this->validateNom($type, 50);
         if ($msg !== '') {
             $errors['type'] = str_replace('Le nom', 'Le type', $msg);
+        }
+        return $errors;
+    }
+
+    // Nom de catégorie : 2 à 100 caractères et unique ($exceptId = la catégorie qu'on modifie)
+    public function validateCategorie(string $nom, ?int $exceptId = null): array
+    {
+        $errors = [];
+        $msg = $this->validateNom($nom);
+        if ($msg !== '') {
+            $errors['nom_categorie'] = $msg;
+        } else {
+            $existing = $this->getCategorieByNom($nom);
+            if ($existing !== null && (int) $existing['id_categorie'] !== $exceptId) {
+                $errors['nom_categorie'] = 'Cette catégorie existe déjà.';
+            }
         }
         return $errors;
     }
@@ -104,7 +133,7 @@ class EnergieController
     }
 
     // ===============================================================
-    // Categorie_Energie (fixed: Durable / Non durable, loaded by seed.sql)
+    // Categorie_Energie (admin: CRUD — farmer: creates one with « Autres »)
     // ===============================================================
 
     // All categories with the number of energies that use them
@@ -126,6 +155,63 @@ class EnergieController
         $query->execute(['id' => $id]);
         $row = $query->fetch();
         return $row ?: null;
+    }
+
+    // La comparaison suit la collation de la base (insensible à la casse), comme la clé unique du nom
+    public function getCategorieByNom(string $nom): ?array
+    {
+        $query = config::getConnexion()->prepare('SELECT * FROM Categorie_Energie WHERE nom_categorie = :nom');
+        $query->execute(['nom' => $nom]);
+        $row = $query->fetch();
+        return $row ?: null;
+    }
+
+    // Returns the id of the new category
+    public function addCategorie(CategorieEnergie $categorie): int
+    {
+        $db = config::getConnexion();
+        $query = $db->prepare('INSERT INTO Categorie_Energie (nom_categorie) VALUES (:nom)');
+        $query->execute(['nom' => $categorie->getNomCategorie()]);
+        return (int) $db->lastInsertId();
+    }
+
+    // false if the category does not exist
+    public function updateCategorie(CategorieEnergie $categorie, int $id): bool
+    {
+        $query = config::getConnexion()->prepare('UPDATE Categorie_Energie SET nom_categorie = :nom WHERE id_categorie = :id');
+        $query->execute(['nom' => $categorie->getNomCategorie(), 'id' => $id]);
+        // rowCount() is 0 when the name is unchanged, so check existence explicitly
+        return $this->getCategorieById($id) !== null;
+    }
+
+    // false = not deleted (not found / still used by an energy: FK RESTRICT)
+    public function deleteCategorie(int $id): bool
+    {
+        try {
+            $query = config::getConnexion()->prepare('DELETE FROM Categorie_Energie WHERE id_categorie = :id');
+            $query->execute(['id' => $id]);
+            return $query->rowCount() > 0;
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                return false;
+            }
+            throw $e;
+        }
+    }
+
+    // Transforme le choix du formulaire en id de catégorie.
+    // « Autres » : on réutilise la catégorie si elle existe déjà (même nom), sinon on la crée.
+    // À appeler seulement après validateEnergie(). Retourne ['id' => int, 'creee' => bool].
+    public function resolveCategorie(string $choix, string $nouvelle): array
+    {
+        if ($choix !== self::AUTRES) {
+            return ['id' => (int) $choix, 'creee' => false];
+        }
+        $existing = $this->getCategorieByNom($nouvelle);
+        if ($existing !== null) {
+            return ['id' => (int) $existing['id_categorie'], 'creee' => false];
+        }
+        return ['id' => $this->addCategorie(new CategorieEnergie(null, $nouvelle)), 'creee' => true];
     }
 
     // ===============================================================
@@ -362,5 +448,44 @@ class EnergieController
         $query = config::getConnexion()->prepare('DELETE FROM Production_Consommation WHERE id_pc = :id AND id_user = :moi');
         $query->execute(['id' => $idPc, 'moi' => $idUser]);
         return $query->rowCount() > 0;
+    }
+
+    // ===============================================================
+    // Notifications (table NotificationMateriel, type « energie »)
+    // Un souci de notification ne doit jamais bloquer l'action principale : on log et on continue.
+    // ===============================================================
+
+    public function notifyUser(int $idUser, string $message): void
+    {
+        $this->sendNotifications([$idUser], $message);
+    }
+
+    public function notifyAdmins(string $message): void
+    {
+        $this->sendNotifications($this->userIdsByRole('admin'), $message);
+    }
+
+    public function notifyFarmers(string $message): void
+    {
+        $this->sendNotifications($this->userIdsByRole('agriculteur'), $message);
+    }
+
+    private function userIdsByRole(string $role): array
+    {
+        $query = config::getConnexion()->prepare("SELECT id_user FROM User WHERE role = :role AND statut = 'actif'");
+        $query->execute(['role' => $role]);
+        return array_map('intval', $query->fetchAll(PDO::FETCH_COLUMN));
+    }
+
+    private function sendNotifications(array $idUsers, string $message): void
+    {
+        try {
+            $notifications = new NotificationMaterielController();
+            foreach ($idUsers as $idUser) {
+                $notifications->addNotification(new NotificationMateriel(null, (int) $idUser, null, 'energie', $message));
+            }
+        } catch (PDOException $e) {
+            error_log('AgriTech - notification energie : ' . $e->getMessage());
+        }
     }
 }

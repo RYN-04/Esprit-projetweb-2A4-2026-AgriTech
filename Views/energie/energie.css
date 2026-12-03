@@ -61,3 +61,109 @@ table.en-table .num { text-align: right; white-space: nowrap; }
 
 .en-head-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 .en-head-buttons .button { padding: 11px 22px; font-size: .95rem; }
+
+/* pages formulaire : carte centrée sur la page */
+.en-form-page { max-width: 600px; margin-left: auto; margin-right: auto; }
+.en-form-page .en-head { justify-content: center; text-align: center; }
+.en-form-page .en-card { max-width: none; width: 100%; }
+.en-form-page .en-form-buttons { justify-content: center; margin-top: 12px; }
+
+/* champ « nouvelle catégorie » (l'attribut hidden doit gagner sur label { display: block }) */
+.js-autre[hidden] { display: none; }
+
+/* pastille de notifications dans la barre admin */
+.en-badge { display: inline-block; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: #c62828; color: #fff; font-size: .72rem; font-weight: 700; text-align: center; }
+
+/* ===============================================================
+   Animations légères (CSS seulement) — module Énergie, côté agriculteur et admin
+   =============================================================== */
+
+/* fond thème énergie : un soleil aux rayons qui tournent (en haut à droite)
+   et une éolienne dont les pales tournent (en bas à gauche) */
+body::before, body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
+body::before {
+  width: 380px; height: 380px; top: -150px; right: -150px; opacity: .45;
+  background:
+    radial-gradient(circle, #ffd54f 0 11%, rgba(255, 213, 79, 0) 12%),
+    repeating-conic-gradient(rgba(212, 160, 23, .55) 0 5deg, transparent 5deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0 30%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0 30%, transparent 68%);
+  animation: en-spin 70s linear infinite;
+}
+body::after {
+  width: 220px; height: 220px; bottom: -60px; left: -50px; opacity: .2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%232E7D32'%3E%3Cellipse cx='50' cy='22' rx='5' ry='24'/%3E%3Cellipse cx='50' cy='22' rx='5' ry='24' transform='rotate(120 50 50)'/%3E%3Cellipse cx='50' cy='22' rx='5' ry='24' transform='rotate(240 50 50)'/%3E%3Ccircle cx='50' cy='50' r='6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  animation: en-spin 14s linear infinite;
+}
+@keyframes en-spin { to { transform: rotate(360deg); } }
+
+/* icône éclair (SVG, sans emoji) devant le titre : elle pulse et brille */
+.en-head h1::before {
+  content: ""; display: inline-block; width: .75em; height: .95em; margin-right: 10px; vertical-align: -.08em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23D4A017' d='M13 2 4 14h7l-1 8 9-12h-7l1-8Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: en-pulse 2s ease-in-out infinite;
+}
+@keyframes en-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(212, 160, 23, 0)); }
+  50% { transform: scale(1.18); filter: drop-shadow(0 0 6px rgba(212, 160, 23, .9)); }
+}
+
+/* courant électrique : une lueur qui circule le long des totaux et en haut des tableaux */
+.en-total::after, .en-table-wrap::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--gold, #D4A017), transparent) no-repeat;
+  background-size: 35% 100%;
+  animation: en-flow 2.6s linear infinite;
+}
+.en-total::after { bottom: 0; }
+.en-table-wrap { position: relative; }
+.en-table-wrap::before { top: 0; z-index: 1; }
+@keyframes en-flow { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+
+/* apparition en douceur (monte de 14px en fondu), avec un léger décalage */
+@keyframes en-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.en-head, .en-tabs, .en-filters, .en-card, .en-table-wrap, .alert { animation: en-rise .55s var(--ease, ease-out) both; }
+.en-tabs { animation-delay: .05s; }
+.en-card, .en-filters { animation-delay: .1s; }
+.en-table-wrap { animation-delay: .15s; }
+.en-total { animation: en-rise .55s var(--ease, ease-out) both; }
+.en-total:nth-child(2) { animation-delay: .08s; }
+.en-total:nth-child(3) { animation-delay: .16s; }
+
+/* totaux : bandeau de couleur + petit soulèvement au survol */
+.en-total { position: relative; overflow: hidden; transition: transform .25s var(--ease, ease), box-shadow .25s; }
+.en-total::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--primary); }
+.en-total:nth-child(2)::before { background: var(--gold, #D4A017); }
+.en-total:nth-child(3)::before { background: var(--dark); }
+.en-total:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(27, 67, 50, .12); }
+
+/* tableaux : lignes qui apparaissent une par une, surbrillance au survol */
+table.en-table tr:not(:first-child) { animation: en-rise .45s var(--ease, ease-out) both; }
+table.en-table tr:nth-child(2) { animation-delay: .10s; }
+table.en-table tr:nth-child(3) { animation-delay: .15s; }
+table.en-table tr:nth-child(4) { animation-delay: .20s; }
+table.en-table tr:nth-child(5) { animation-delay: .25s; }
+table.en-table tr:nth-child(6) { animation-delay: .30s; }
+table.en-table tr:nth-child(n+7) { animation-delay: .35s; }
+table.en-table tr:not(:first-child) td { transition: background .2s; }
+table.en-table tr:not(:first-child):hover td { background: var(--light, #e8f5e9); }
+
+/* boutons, onglets, champs : transitions douces */
+.en-head .button, .en-form-buttons .button, .en-form-buttons button, .en-filter-buttons button, .en-tabs a { transition: transform .2s var(--ease, ease), box-shadow .2s, background .2s, color .2s; }
+.en-head .button:hover, .en-form-buttons .button:hover, .en-form-buttons button:hover, .en-filter-buttons button:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(46, 125, 50, .22); }
+.en-tabs a:hover { transform: translateY(-2px); }
+.en-form input, .en-form select { transition: border-color .2s, box-shadow .2s, background .2s; }
+.en-form input:focus, .en-form select:focus { box-shadow: 0 0 0 4px rgba(46, 125, 50, .15); }
+
+/* le champ « nouvelle catégorie » glisse quand il apparaît */
+.js-autre:not([hidden]) { animation: en-rise .35s var(--ease, ease-out) both; }
+
+/* cloche admin : petite pastille qui bat */
+.en-badge { animation: en-pulse 2s ease-in-out infinite; }
+
+/* accessibilité : pas d'animation si l'utilisateur les a désactivées dans son système */
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after, .en-head h1::before, .en-badge, .en-total::after, .en-table-wrap::before { animation: none; }
+  .en-head, .en-tabs, .en-filters, .en-card, .en-table-wrap, .alert, .en-total, table.en-table tr, .js-autre { animation: none !important; }
+  .en-total, .en-head .button, .en-tabs a { transition: none; }
+}

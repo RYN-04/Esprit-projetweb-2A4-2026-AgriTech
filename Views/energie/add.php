@@ -53,7 +53,7 @@ $idHidden = null;
   <body>
     <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-    <main class="container en-main">
+    <main class="container en-main en-form-page">
       <div class="en-head"><div><h1>Nouvel enregistrement</h1><p>Enregistrez une production ou une consommation d'énergie.</p></div></div>
       <section class="en-card">
         <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>

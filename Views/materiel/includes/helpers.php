@@ -37,6 +37,12 @@ function matFilters(): array
         'id_categorie' => matParam($_GET, 'id_categorie'),
         'etat'         => matParam($_GET, 'etat'),
         'id_user'      => matParam($_GET, 'id_user'),
+        'mode'         => matParam($_GET, 'mode'),  // boutique : achat | reservation
+        'dispo'        => matParam($_GET, 'dispo'), // boutique : '1' = seulement le matériel disponible
+        'mode_offre'   => matParam($_GET, 'mode_offre'), // mode exact : vente | reservation | vente_reservation
+        'stock'        => matParam($_GET, 'stock'),      // état du stock : rupture | bas | ok
+        'stock_min'    => matParam($_GET, 'stock_min'),  // nombre d'unités minimum
+        'stock_max'    => matParam($_GET, 'stock_max'),  // nombre d'unités maximum
     ];
 }
 
@@ -62,11 +68,80 @@ function matSortChoices(bool $withOwner = false): array
         'categorie-asc'         => 'Catégorie',
         'etat-asc'              => 'État (neuf → en panne)',
         'etat-desc'             => "État (en panne d'abord)",
+        'prix-asc'              => 'Prix croissant',
+        'prix-desc'             => 'Prix décroissant',
+        'stock-asc'             => 'Stock (le plus bas)',
     ];
     if ($withOwner) {
         $choices['proprietaire-asc'] = 'Propriétaire';
     }
     return $choices;
+}
+
+// Choix « Trier par » de la boutique
+function matBoutiqueSortChoices(): array
+{
+    return [
+        'prix-asc'              => 'Prix croissant',
+        'prix-desc'             => 'Prix décroissant',
+        'nom-asc'               => 'Nom (A → Z)',
+        'stock-desc'            => 'Plus de stock',
+        'etat-asc'              => 'Meilleur état',
+        'date_acquisition-desc' => 'Plus récent',
+    ];
+}
+
+// Valeurs du formulaire d'annonce : depuis une ligne de la base (modification) ou valeurs par défaut (ajout)
+function matListingValues(?array $row = null): array
+{
+    if ($row === null) {
+        return ['nom' => '', 'id_categorie' => '', 'etat' => '', 'date_acquisition' => '',
+                'prix' => '', 'quantite' => '1', 'mode_offre' => 'vente', 'seuil_alerte' => '2'];
+    }
+    return [
+        'nom'              => $row['nom'],
+        'id_categorie'     => (string) $row['id_categorie'],
+        'etat'             => $row['etat'],
+        'date_acquisition' => $row['date_acquisition'],
+        'prix'             => str_replace('.', ',', (string) $row['prix']),
+        'quantite'         => (string) $row['quantite'],
+        'mode_offre'       => $row['mode_offre'],
+        'seuil_alerte'     => (string) $row['seuil_alerte'],
+    ];
+}
+
+// Valeurs envoyées par le formulaire (mêmes clés que matListingValues)
+function matListingPost(): array
+{
+    $values = [];
+    foreach (array_keys(matListingValues()) as $name) {
+        $values[$name] = matParam($_POST, $name);
+    }
+    return $values;
+}
+
+// Prix affiché : 1 200,50 TND
+function matPrix($value): string
+{
+    return number_format((float) $value, 2, ',', ' ') . ' TND';
+}
+
+// Libellé du mode de vente
+function matModeLabel(string $mode): string
+{
+    return MaterielController::MODES[$mode] ?? $mode;
+}
+
+// Étiquette de stock : rupture (0), stock bas (≤ seuil) ou quantité disponible
+function matStockBadge(array $m): string
+{
+    $q = (int) $m['quantite'];
+    if ($q === 0) {
+        return '<span class="mat-stock rupture">Rupture</span>';
+    }
+    $cls = $q <= (int) $m['seuil_alerte'] ? 'bas' : 'ok';
+    $txt = $q . ' en stock' . ($cls === 'bas' ? ' · bas' : '');
+    return '<span class="mat-stock ' . $cls . '">' . e($txt) . '</span>';
 }
 
 // Petites icônes SVG (traits, couleur = currentColor) utilisées dans les pages du module
@@ -84,6 +159,12 @@ function matIcon(string $name): string
         'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         'user'   => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
         'calendar' => '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        'cart'   => '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.5L21 8H6"/>',
+        'bell'   => '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+        'store'  => '<path d="M3 9 4.5 4h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/>',
+        'list'   => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        'check'  => '<path d="M20 6 9 17l-5-5"/>',
+        'x'      => '<path d="M18 6 6 18M6 6l12 12"/>',
     ];
     return '<svg class="mat-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
          . ($paths[$name] ?? '') . '</svg>';

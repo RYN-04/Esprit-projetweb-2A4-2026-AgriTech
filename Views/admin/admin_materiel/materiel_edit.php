@@ -1,5 +1,5 @@
 <?php
-// PAGE : modifier n'importe quel matériel (admin). Le propriétaire ne change jamais (RM7).
+// PAGE : modifier n'importe quelle annonce (admin : modération, prix / stock / mode inclus). Le propriétaire ne change jamais (RM7).
 
 require_once __DIR__ . '/includes/init.php';
 
@@ -16,26 +16,19 @@ if ($materiel === null) {
 }
 
 $categories = (new CategorieMaterielController())->listCategories();
-$values = [
-    'nom'              => $materiel['nom'],
-    'id_categorie'     => (string) $materiel['id_categorie'],
-    'etat'             => $materiel['etat'],
-    'date_acquisition' => $materiel['date_acquisition'],
-];
+$values = matListingValues($materiel);
 $errors = [];
 $errorCsrf = '';
 $idOwner = (int) $materiel['id_user'];
 
 if ($isPost) {
-    foreach ($values as $name => $old) {
-        $values[$name] = matParam($_POST, $name);
-    }
+    $values = matListingPost();
     if (!csrfCheck()) {
         $errorCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validate($idOwner, $values['nom'], (int) $values['id_categorie'], $values['etat'], $values['date_acquisition'], $id);
+        $errors = $controller->validate($idOwner, $values, $id);
         if (count($errors) === 0) {
-            $done = $controller->updateMateriel(new Materiel($id, $idOwner, (int) $values['id_categorie'], $values['nom'], $values['etat'], $values['date_acquisition']), $id);
+            $done = $controller->updateMateriel($controller->fromForm($id, $idOwner, $values), $id);
             header('Location: materiels.php?' . ($done ? 'ok=modifie' : 'erreur=introuvable'));
             exit;
         }

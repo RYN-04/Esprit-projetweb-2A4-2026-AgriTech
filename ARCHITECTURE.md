@@ -52,17 +52,23 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     │   ├── js/main.js             UI only: mobile menu, scroll reveal
     │   └── img/logo.png
     ├── drones/drones.php            🕓  module entry pages — see §4.3
-    ├── materiel/                    ✅  Matériel (farmer): materiel.php (list + add), edit.php, delete.php,
-    │                                    includes/{init,helpers,form}.php, materiel.css, materiel.js (JS validation)
+    ├── materiel/                    ✅  Matériel shop (farmer): materiel.php (shop), commander.php (buy / reserve),
+    │                                    mes_materiels.php (my listings + add), edit.php, delete.php, commandes.php,
+    │                                    annuler.php, notifications.php, notif_action.php,
+    │                                    includes/{init,helpers,tabs,form,filters,table}.php, materiel.css, materiel.js
     ├── energie/installations.php    🕓
     ├── forum/forum.php              🕓
-    ├── plantes/plantes.php          🕓
+    ├── plantes/                     ✅  Plantes (farmer): plantes.php (list + add), plante_edit.php, plante_delete.php,
+    │                                    traitements.php (list + add), traitement_edit.php, traitement_delete.php,
+    │                                    includes/{init,helpers,plante_form,traitement_form}.php, plantes.css, plantes.js (JS validation)
     ├── 403.php                      ✅  access denied page
     ├── includes/security.php        ✅  CSRF + access guards (included by session.php)
     ├── includes/validation.php      ✅  shared PHP validation for admin forms
     ├── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut
-    └── admin/admin_materiel/        ✅  Matériel (admin): categories, categorie_edit, categorie_delete,
-                                         materiels, materiel_edit, materiel_delete
+    ├── admin/admin_materiel/        ✅  Matériel (admin): materiels, materiel_edit, materiel_delete, commandes,
+    │                                    commande_annuler, categories, categorie_edit, categorie_delete
+    └── admin/admin_plantes/         ✅  Plantes (admin): plantes, plante_edit, plante_delete,
+                                         traitements, traitement_edit, traitement_delete
 ```
 
 ## 3. Responsibilities per layer
@@ -146,7 +152,7 @@ Pages in `Views/admin/` start with `require_once __DIR__ . '/../includes/session
 | Matériel | `materiel` | `Views/materiel/materiel.php` |
 | Énergie | `energie` | `Views/energie/installations.php` |
 | Forum | `forum` | `Views/forum/forum.php` |
-| Plantes | `plantes` | `Views/plantes/plantes.php` |
+| Plantes | `plantes` | `Views/plantes/plantes.php` (admin: `Views/admin/admin_plantes/plantes.php`) |
 | Utilisateurs (admin) | `users` | `Views/admin/admin_users/users.php` |
 
 Per the navbar comment, a module may have its own menu in `Views/<module>/includes/navbar.php`.
@@ -211,24 +217,41 @@ Full diagram (PK, FK, 1-N and N-N relationships, data dictionary): [`docs/diagra
 
 ✅ = implemented.
 
-## 7bis. Matériel module (detail)
+## 7bis. Matériel module — shop between farmers (detail)
 
-Two entities linked by a join: `CategorieMateriel` (1) ⟶ (N) `Materiel`. Business rules RM1–RM8 are listed in `ROADMAP.md` §2; tests in `docs/tests-materiel.md`.
+Entities: `CategorieMateriel` (1) ⟶ (N) `Materiel` (a listing: price, stock, mode, alert threshold) ⟶ (N) `CommandeMateriel` (purchase / reservation by another farmer), and `NotificationMateriel` (messages for the owner). Business rules RM1–RM18 are in `ROADMAP.md` §2 and §7; tests in `docs/tests-materiel.md` and `docs/guide-tests-materiel.md`.
 
 | Action | Page | Controller method | Allowed for |
 |---|---|---|---|
-| List categories with item counts (LEFT JOIN + GROUP BY) | `Views/admin/admin_materiel/categories.php` | `CategorieMaterielController::listCategories` | `admin` |
-| Add / edit a category (unique name) | `categories.php`, `categorie_edit.php` | `validate`, `addCategorie`, `updateCategorie` | `admin` |
-| Delete a category (refused if used, POST + CSRF) | `categorie_delete.php` | `deleteCategorie` | `admin` |
-| List all equipment (JOIN category + owner, filters, sort, stats) | `Views/admin/admin_materiel/materiels.php` | `MaterielController::listMateriels`, `getStats`, `listOwners` | `admin` |
-| Add for a farmer / edit (owner unchanged) / delete | `materiels.php`, `materiel_edit.php`, `materiel_delete.php` | `validate`, `addMateriel`, `updateMateriel`, `deleteMateriel` | `admin` |
-| My equipment (JOIN category, filters, sort, stats) + add | `Views/materiel/materiel.php` | `listMateriels($me)`, `getStats($me)`, `addMateriel` | logged in (own data) |
-| Edit / delete my equipment (owner in the `WHERE`) | `Views/materiel/edit.php`, `delete.php` | `getMaterielForUser`, `updateMateriel(…, $me)`, `deleteMateriel(…, $me)` | owner only |
+| Shop: other active farmers' listings (JOIN category + seller), filters, sort by price | `Views/materiel/materiel.php` | `MaterielController::listBoutique`, `estDisponible`, `peutAcheter`, `peutReserver` | logged in (farmer or admin) |
+| Buy / reserve (quantity ≤ stock, reservation date ≤ +90 days); stock lowered + owner notified in **one transaction** (`SELECT … FOR UPDATE`) | `Views/materiel/commander.php` | `CommandeMaterielController::validate`, `passerCommande` | any logged-in user, never on their own listing |
+| My listings (JOIN category, stats, stock alerts) + add | `Views/materiel/mes_materiels.php` | `MaterielController::listMateriels($me)`, `getStats($me)`, `validate`, `fromForm`, `addMateriel` | any logged-in user (owner = session, account must be active) |
+| Edit / delete my listing (owner in the `WHERE`; delete refused with running reservations) | `Views/materiel/edit.php`, `delete.php` | `getMaterielForUser`, `updateMateriel(…, $me)`, `deleteMateriel(…, $me)` | owner only |
+| My purchases / reservations, orders received, cancel a reservation (stock restored) | `Views/materiel/commandes.php`, `annuler.php` | `listAchats`, `listVentes`, `getStats($me)`, `peutAnnuler`, `annulerReservation(…, $me)` | buyer only for cancel |
+| Notifications (order, low stock, out of stock, cancellation), mark read, delete read; navbar badge | `Views/materiel/notifications.php`, `notif_action.php`, `Views/includes/navbar.php` | `NotificationMaterielController::listForUser`, `countUnread`, `markRead`, `markAllRead`, `deleteRead` | recipient only |
+| Moderate all listings (filters, sort, edit, delete) — no add form (the admin publishes from « Mes annonces » in the Front Office) | `Views/admin/admin_materiel/materiels.php`, `materiel_edit.php`, `materiel_delete.php` | `listMateriels`, `getStats`, `listOwners`, `updateMateriel`, `deleteMateriel` | `admin` |
+| All orders (search, filters, sort, stats), cancel a running reservation | `Views/admin/admin_materiel/commandes.php`, `commande_annuler.php` | `CommandeMaterielController::listAll`, `getStats`, `annulerReservation(…, null)` | `admin` |
+| Categories CRUD (unique name, delete refused if used, search, sort) | `Views/admin/admin_materiel/categories.php`, `categorie_edit.php`, `categorie_delete.php` | `CategorieMaterielController` | `admin` |
 
-Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|filtre"`), same rules and messages as the Controllers.
+Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|commande|filtre"`), same rules and messages as the Controllers.
+
+## 7ter. Plantes module (detail)
+
+Two entities linked by a join: `Plante` (1) ⟶ (N) `Traitement`; a plant belongs to one farmer (`Plante.id_user`). Business rules RP1–RP9 are in `Controllers/PlanteController.php` and listed in `docs/regles-plantes.md`.
+
+| Action | Page | Controller method | Allowed for |
+|---|---|---|---|
+| My plants (JOIN owner + LEFT JOIN treatments, filters, sort, stats, « à traiter » alert) + add | `Views/plantes/plantes.php` | `listPlantes($me, …)`, `getStats($me)`, `plantesATraiter($me)`, `validatePlante`, `addPlante` | logged in (own data) |
+| Edit / delete my plant (owner checked in the Controller) | `Views/plantes/plante_edit.php`, `plante_delete.php` | `getPlanteById($id, $me)`, `updatePlante(…, $me)`, `deletePlante($id, $me)` | owner only |
+| My treatments (JOIN plant, filters, sort) + add | `Views/plantes/traitements.php` (`?id_plante=N` for one plant) | `listTraitements($me, …)`, `validateTraitement`, `addTraitement` | logged in (own data) |
+| Edit / delete my treatment | `Views/plantes/traitement_edit.php`, `traitement_delete.php` | `getTraitementById($id, $me)`, `updateTraitement(…, $me)`, `deleteTraitement($id, $me)` | owner of the plant only |
+| All plants: list, add for a farmer, edit, delete | `Views/admin/admin_plantes/plantes.php`, `plante_edit.php`, `plante_delete.php` | same methods with `$idUser = null` | `admin` |
+| All treatments: list, add on any plant, edit, delete | `Views/admin/admin_plantes/traitements.php`, `traitement_edit.php`, `traitement_delete.php` | same methods with `$idUser = null` | `admin` |
+
+`$idUser = null` means « administrator »: no owner check. Deleting a plant deletes its treatments (`ON DELETE CASCADE`). Client validation: `Views/plantes/plantes.js` (`data-plante-form="plante|traitement|filtre"`), same rules and messages as the Controller.
 
 ## 8. Known gaps in the current code
 
-- Drones, forum and plantes have no Model / Controller / View yet (matériel and énergie are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
+- Drones and forum have no Model / Controller / View yet (matériel, énergie and plantes are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
 - `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
 - Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.

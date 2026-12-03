@@ -342,8 +342,32 @@
     });
   }
 
+  // Formulaire de commande : la date ne concerne que la réservation, le total suit la quantité
+  function initCommande() {
+    var form = document.querySelector('form[data-materiel-form="commande"]');
+    if (!form) { return; }
+    var prix = Number(form.dataset.prix) || 0;
+    var dateField = form.querySelector('[data-reservation-only]');
+    var total = form.querySelector('[data-total]');
+    var format = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function typeChoisi() {
+      var checked = form.querySelector('input[name="type_commande"]:checked');
+      return checked ? checked.value : '';
+    }
+    function update() {
+      if (dateField) { dateField.classList.toggle('mat-hidden', typeChoisi() !== 'reservation'); }
+      var q = parseInt(form.elements.quantite.value, 10);
+      if (total) { total.textContent = format.format(prix * (q > 0 ? q : 0)).replace(/ | /g, ' ') + ' TND'; }
+    }
+    form.addEventListener('change', update);
+    form.elements.quantite.addEventListener('input', update);
+    update();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('select[data-searchable]').forEach(makeCombo);
+    initCommande();
     initAddPanel();
     initCounters();
     initAutoFilters();

@@ -1,0 +1,152 @@
+<?php
+// PAGE : mes commandes (agriculteur) — deux vues : mes achats / réservations (annulation d'une réservation, RM16)
+// et les commandes reçues sur mes annonces. Filtres type / statut. JOIN commande + matériel + catégorie + utilisateurs.
+
+require_once __DIR__ . '/includes/init.php';
+matRequireFarmer($isAdmin);
+
+$pageTitle = 'Mes commandes - AgriTech';
+$tab = 'commandes';
+
+$cc = new CommandeMaterielController();
+$vue = matParam($_GET, 'vue') === 'recues' ? 'recues' : 'mes';
+$filters = ['type' => matParam($_GET, 'type'), 'statut' => matParam($_GET, 'statut')];
+$commandes = $vue === 'recues' ? $cc->listVentes($me, $filters) : $cc->listAchats($me, $filters);
+$statsVentes = $cc->getStats($me);
+
+[$message, $erreur] = matFlash(
+    [
+        'achat'       => 'Achat confirmé. Le vendeur a été prévenu.',
+        'reservation' => 'Réservation enregistrée. Le vendeur a été prévenu ; vous pouvez l\'annuler jusqu\'à sa date.',
+        'annulee'     => 'Réservation annulée : le stock a été rendu au vendeur.',
+    ],
+    [
+        'introuvable' => 'Commande introuvable.',
+        'impossible'  => 'Cette réservation ne peut plus être annulée (déjà annulée ou date passée).',
+        'csrf'        => 'Requête invalide. Rechargez la page et réessayez.',
+    ]
+);
+$base = ['vue' => $vue === 'recues' ? 'recues' : ''];
+?>
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <?php require_once __DIR__ . '/../includes/head.php'; ?>
+    <link rel="stylesheet" href="materiel.css?v=<?= @filemtime(__DIR__ . '/materiel.css') ?>">
+    <script src="materiel.js?v=<?= @filemtime(__DIR__ . '/materiel.js') ?>" defer></script>
+  </head>
+  <body>
+    <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
+
+    <main class="container mat-main">
+      <div class="mat-head">
+        <div>
+          <p class="mat-eyebrow">Boutique de matériel</p>
+          <h1>Mes commandes</h1>
+          <p>Ce que vous avez acheté ou réservé, et les commandes reçues sur vos annonces.</p>
+        </div>
+      </div>
+      <?php require __DIR__ . '/includes/tabs.php'; ?>
+
+      <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
+      <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>
+
+      <nav class="mat-segment" aria-label="Type de commandes">
+        <a href="commandes.php" class="<?= $vue === 'mes' ? 'active' : '' ?>">Mes achats et réservations</a>
+        <a href="commandes.php?vue=recues" class="<?= $vue === 'recues' ? 'active' : '' ?>">Commandes reçues</a>
+      </nav>
+
+      <?php if ($vue === 'recues'): ?>
+        <div class="mat-stats">
+          <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('cart') ?></span><div><span>Ventes</span><strong><?= $statsVentes['achats'] ?></strong></div></div>
+          <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('calendar') ?></span><div><span>Réservations en cours</span><strong><?= $statsVentes['reservations'] ?></strong></div></div>
+          <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('tag') ?></span><div><span>Montant</span><strong><?= e(matPrix($statsVentes['montant'])) ?></strong></div></div>
+        </div>
+      <?php endif; ?>
+
+      <form method="get" action="commandes.php" class="mat-filters mat-filters-compact" novalidate>
+        <?php if ($vue === 'recues'): ?><input type="hidden" name="vue" value="recues"><?php endif; ?>
+        <label>Type
+          <select name="type">
+            <option value="">Tous</option>
+            <?php foreach (CommandeMaterielController::TYPES as $key => $label): ?>
+              <option value="<?= e($key) ?>" <?= $filters['type'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label>Statut
+          <select name="statut">
+            <option value="">Tous</option>
+            <?php foreach (CommandeMaterielController::STATUTS as $key => $label): ?>
+              <option value="<?= e($key) ?>" <?= $filters['statut'] === $key ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <div class="mat-filter-buttons">
+          <button type="submit">Filtrer</button>
+          <?php if ($filters['type'] !== '' || $filters['statut'] !== ''): ?><a class="reset" href="commandes.php<?= $vue === 'recues' ? '?vue=recues' : '' ?>">Réinitialiser</a><?php endif; ?>
+        </div>
+      </form>
+
+      <p class="mat-count"><?= count($commandes) ?> commande<?= count($commandes) > 1 ? 's' : '' ?></p>
+      <?php if (count($commandes) === 0): ?>
+        <div class="mat-empty-state">
+          <span class="mat-empty-icon"><?= matIcon('list') ?></span>
+          <p><?= $vue === 'recues' ? "Personne n'a encore commandé votre matériel." : "Vous n'avez encore rien acheté ni réservé." ?></p>
+          <a class="button outline" href="<?= $vue === 'recues' ? 'mes_materiels.php' : 'materiel.php' ?>"><?= $vue === 'recues' ? 'Voir mes annonces' : 'Aller à la boutique' ?></a>
+        </div>
+      <?php else: ?>
+        <div class="mat-table-wrap">
+          <table class="mat-table mat-responsive">
+            <thead>
+              <tr>
+                <th scope="col">Matériel</th>
+                <th scope="col"><?= $vue === 'recues' ? 'Acheteur' : 'Vendeur' ?></th>
+                <th scope="col">Type</th>
+                <th scope="col" class="num">Qté</th>
+                <th scope="col" class="num">Montant</th>
+                <th scope="col">Date</th>
+                <th scope="col">Statut</th>
+                <?php if ($vue === 'mes'): ?><th scope="col"><span class="mat-sr">Actions</span></th><?php endif; ?>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($commandes as $c): ?>
+                <tr>
+                  <td class="mat-cell-title" data-label="Matériel"><strong><?= e($c['nom_materiel']) ?></strong><small class="mat-block"><?= e($c['nom_categorie']) ?></small></td>
+                  <td data-label="<?= $vue === 'recues' ? 'Acheteur' : 'Vendeur' ?>">
+                    <?= $vue === 'recues' ? e($c['prenom_acheteur'] . ' ' . $c['nom_acheteur']) : e($c['prenom_proprietaire'] . ' ' . $c['nom_proprietaire']) ?>
+                  </td>
+                  <td data-label="Type"><span class="mat-mode <?= $c['type_commande'] === 'achat' ? 'vente' : 'reservation' ?>"><?= e(CommandeMaterielController::TYPES[$c['type_commande']]) ?></span></td>
+                  <td class="num" data-label="Quantité"><?= (int) $c['quantite'] ?></td>
+                  <td class="num" data-label="Montant"><strong><?= e(matPrix($c['montant'])) ?></strong><small class="mat-block"><?= e(matPrix($c['prix_unitaire'])) ?> / u.</small></td>
+                  <td data-label="Date">
+                    <span><?= e(date('d/m/Y', strtotime($c['date_commande']))) ?>
+                      <?php if ($c['date_reservation'] !== null): ?><small class="mat-block">pour le <?= e(date('d/m/Y', strtotime($c['date_reservation']))) ?></small><?php endif; ?>
+                    </span>
+                  </td>
+                  <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
+                  <?php if ($vue === 'mes'): ?>
+                    <td class="mat-cell-actions">
+                      <?php if ($cc->peutAnnuler($c)): ?>
+                        <div class="mat-actions">
+                          <form method="post" action="annuler.php" data-confirm="Annuler votre réservation de <?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> » ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
+                            <?= csrfField() ?>
+                            <input type="hidden" name="id" value="<?= (int) $c['id_commande'] ?>">
+                            <button type="submit" class="delete" title="Annuler la réservation"><?= matIcon('x') ?><span>Annuler</span></button>
+                          </form>
+                        </div>
+                      <?php endif; ?>
+                    </td>
+                  <?php endif; ?>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </main>
+
+    <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+  </body>
+</html>

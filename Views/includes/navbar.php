@@ -19,6 +19,12 @@ $modules = [
     'Plantes et traitements'=> ['plantes',  'plantes/plantes.php',        'Gestion des plantes et des traitements'],
 ];
 $logoBase = $basePath ?? '';
+// Pastille du module Matériel : notifications non lues de la boutique (agriculteur connecté uniquement)
+$navBadges = [];
+if (isset($_SESSION['id_user']) && ($_SESSION['role'] ?? '') === 'agriculteur') {
+    require_once __DIR__ . '/../../Controllers/NotificationMaterielController.php';
+    $navBadges['materiel'] = (new NotificationMaterielController())->countUnread((int) $_SESSION['id_user']);
+}
 // Accueil = index.php à la racine du projet. $basePath mène à Views/, donc la racine est juste au-dessus :
 // '' (Views/) -> '../index.php', 'Views/' (index.php) -> 'Views/../index.php', '../' (Views/<module>/) -> '../../index.php'
 $homeHref = $logoBase . '../index.php';
@@ -30,7 +36,7 @@ $homeHref = $logoBase . '../index.php';
   <nav id="main-nav">
     <?php foreach ($modules as $label => [$key, $entry, $full]): ?>
       <?php $exists = file_exists(__DIR__ . '/../' . $entry); ?>
-      <a href="<?= $exists ? $logoBase . $entry : '#' ?>" class="<?= navActive($key, $currentPage) ?>"title="<?= $exists ? $full : $full . ' (bientôt disponible)' ?>"<?= $key === $currentPage ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+      <a href="<?= $exists ? $logoBase . $entry : '#' ?>" class="<?= navActive($key, $currentPage) ?>"title="<?= $exists ? $full : $full . ' (bientôt disponible)' ?>"<?= $key === $currentPage ? ' aria-current="page"' : '' ?>><?= $label ?><?php if (!empty($navBadges[$key])): ?> <span class="nav-badge" title="<?= (int) $navBadges[$key] ?> notification(s) non lue(s)"><?= (int) $navBadges[$key] ?></span><?php endif; ?></a>
     <?php endforeach; ?>
     <span class="nav-sep" aria-hidden="true"></span>
     <?php if (isset($_SESSION['id_user'])): ?>

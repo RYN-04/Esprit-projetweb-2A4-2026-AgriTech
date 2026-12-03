@@ -41,6 +41,7 @@ header.site-header { position: sticky; top: 0; z-index: 50; background: var(--da
 .site-header nav a.nav-cta::after { display: none; }
 .site-header nav a.nav-cta:hover { background: #e3b023; }
 .site-header nav a.nav-cta.active { box-shadow: 0 0 0 2px #fff inset; }
+.nav-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #e53935; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1; vertical-align: 1px; }
 .nav-toggle { display: none; background: transparent; border: 1px solid rgba(255, 255, 255, .3); color: #fff; padding: 8px 16px; border-radius: 999px; font: 500 .85rem var(--font); cursor: pointer; }
 .nav-toggle:hover { background: rgba(255, 255, 255, .1); transform: none; }
 

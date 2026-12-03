@@ -56,13 +56,17 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     │                                    includes/{init,helpers,form}.php, materiel.css, materiel.js (JS validation)
     ├── energie/installations.php    🕓
     ├── forum/forum.php              🕓
-    ├── plantes/plantes.php          🕓
+    ├── plantes/                     ✅  Plantes (farmer): plantes.php (list + add), plante_edit.php, plante_delete.php,
+    │                                    traitements.php (list + add), traitement_edit.php, traitement_delete.php,
+    │                                    includes/{init,helpers,plante_form,traitement_form}.php, plantes.css, plantes.js (JS validation)
     ├── 403.php                      ✅  access denied page
     ├── includes/security.php        ✅  CSRF + access guards (included by session.php)
     ├── includes/validation.php      ✅  shared PHP validation for admin forms
     ├── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut
-    └── admin/admin_materiel/        ✅  Matériel (admin): categories, categorie_edit, categorie_delete,
+    ├── admin/admin_materiel/        ✅  Matériel (admin): categories, categorie_edit, categorie_delete,
                                          materiels, materiel_edit, materiel_delete
+    └── admin/admin_plantes/         ✅  Plantes (admin): plantes, plante_edit, plante_delete,
+                                         traitements, traitement_edit, traitement_delete
 ```
 
 ## 3. Responsibilities per layer
@@ -146,7 +150,7 @@ Pages in `Views/admin/` start with `require_once __DIR__ . '/../includes/session
 | Matériel | `materiel` | `Views/materiel/materiel.php` |
 | Énergie | `energie` | `Views/energie/installations.php` |
 | Forum | `forum` | `Views/forum/forum.php` |
-| Plantes | `plantes` | `Views/plantes/plantes.php` |
+| Plantes | `plantes` | `Views/plantes/plantes.php` (admin: `Views/admin/admin_plantes/plantes.php`) |
 | Utilisateurs (admin) | `users` | `Views/admin/admin_users/users.php` |
 
 Per the navbar comment, a module may have its own menu in `Views/<module>/includes/navbar.php`.
@@ -227,8 +231,23 @@ Two entities linked by a join: `CategorieMateriel` (1) ⟶ (N) `Materiel`. Busin
 
 Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|filtre"`), same rules and messages as the Controllers.
 
+## 7ter. Plantes module (detail)
+
+Two entities linked by a join: `Plante` (1) ⟶ (N) `Traitement`; a plant belongs to one farmer (`Plante.id_user`). Business rules RP1–RP9 are in `Controllers/PlanteController.php` and listed in `docs/regles-plantes.md`.
+
+| Action | Page | Controller method | Allowed for |
+|---|---|---|---|
+| My plants (JOIN owner + LEFT JOIN treatments, filters, sort, stats, « à traiter » alert) + add | `Views/plantes/plantes.php` | `listPlantes($me, …)`, `getStats($me)`, `plantesATraiter($me)`, `validatePlante`, `addPlante` | logged in (own data) |
+| Edit / delete my plant (owner checked in the Controller) | `Views/plantes/plante_edit.php`, `plante_delete.php` | `getPlanteById($id, $me)`, `updatePlante(…, $me)`, `deletePlante($id, $me)` | owner only |
+| My treatments (JOIN plant, filters, sort) + add | `Views/plantes/traitements.php` (`?id_plante=N` for one plant) | `listTraitements($me, …)`, `validateTraitement`, `addTraitement` | logged in (own data) |
+| Edit / delete my treatment | `Views/plantes/traitement_edit.php`, `traitement_delete.php` | `getTraitementById($id, $me)`, `updateTraitement(…, $me)`, `deleteTraitement($id, $me)` | owner of the plant only |
+| All plants: list, add for a farmer, edit, delete | `Views/admin/admin_plantes/plantes.php`, `plante_edit.php`, `plante_delete.php` | same methods with `$idUser = null` | `admin` |
+| All treatments: list, add on any plant, edit, delete | `Views/admin/admin_plantes/traitements.php`, `traitement_edit.php`, `traitement_delete.php` | same methods with `$idUser = null` | `admin` |
+
+`$idUser = null` means « administrator »: no owner check. Deleting a plant deletes its treatments (`ON DELETE CASCADE`). Client validation: `Views/plantes/plantes.js` (`data-plante-form="plante|traitement|filtre"`), same rules and messages as the Controller.
+
 ## 8. Known gaps in the current code
 
-- Drones, forum and plantes have no Model / Controller / View yet (matériel and énergie are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
+- Drones and forum have no Model / Controller / View yet (matériel, énergie and plantes are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
 - `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
 - Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.

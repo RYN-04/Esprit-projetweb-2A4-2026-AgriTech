@@ -12,8 +12,8 @@
 --   Agriculteur  leila@agritech.tn   / Farmer1234
 --   Agriculteur  karim@agritech.tn   / Farmer1234   (compte INACTIF : connexion refusée)
 --
--- Seules les tables des modules déjà codés reçoivent des données (utilisateurs, matériel, énergie).
--- Drones, forum et plantes : chaque responsable ajoute ses propres lignes de test ici.
+-- Seules les tables des modules déjà codés reçoivent des données (utilisateurs, matériel, énergie, plantes).
+-- Drones et forum : chaque responsable ajoute ses propres lignes de test ici.
 USE agritech;
 SET NAMES utf8mb4; -- accents corrects même depuis la ligne de commande Windows
 
@@ -97,3 +97,33 @@ FROM (
 ) AS d
 JOIN User u ON u.email = d.email
 JOIN Energie e ON e.nom_energie = d.energie;
+
+-- ---------------------------------------------------------------
+-- Module Plantes : plantes des agriculteurs + leurs traitements
+-- Types : legume, fruit, cereale, aromatique, autre — statuts : planifie, effectue, annule (PlanteController)
+-- Les dates sont relatives à aujourd'hui, pour que les règles (pas de planifié dans le passé, 7 jours entre
+-- deux traitements, alerte « 30 jours sans traitement ») restent vraies quel que soit le jour d'import.
+-- ---------------------------------------------------------------
+INSERT INTO Plante (id_user, nom, description, type)
+SELECT u.id_user, d.nom, d.description, d.type
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 'Tomates cerises' AS nom, 'Serre n°2, variété précoce' AS description, 'legume' AS type
+  UNION ALL SELECT 'sami@agritech.tn',  'Oliviers',  'Parcelle nord, 40 arbres',   'fruit'
+  UNION ALL SELECT 'sami@agritech.tn',  'Blé dur',   'Parcelle est, semé en novembre', 'cereale'
+  UNION ALL SELECT 'leila@agritech.tn', 'Menthe',    'Culture en pots',            'aromatique'
+  UNION ALL SELECT 'leila@agritech.tn', 'Fraises',   'Tunnel plastique',           'fruit'
+) AS d
+JOIN User u ON u.email = d.email;
+
+INSERT INTO Traitement (id_plante, description, date_traitement, statut)
+SELECT p.id_plante, d.description, d.date_traitement, d.statut
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 'Tomates cerises' AS plante, 'Traitement préventif contre le mildiou' AS description, CURDATE() - INTERVAL 12 DAY AS date_traitement, 'effectue' AS statut
+  UNION ALL SELECT 'sami@agritech.tn',  'Tomates cerises', 'Pulvérisation de bouillie bordelaise',        CURDATE() + INTERVAL 5 DAY,   'planifie'
+  UNION ALL SELECT 'sami@agritech.tn',  'Oliviers',        'Traitement contre la mouche de l''olive',     CURDATE() - INTERVAL 45 DAY,  'effectue'
+  UNION ALL SELECT 'sami@agritech.tn',  'Oliviers',        'Traitement annulé à cause de la pluie',       CURDATE() - INTERVAL 20 DAY,  'annule'
+  UNION ALL SELECT 'leila@agritech.tn', 'Menthe',          'Traitement au savon noir contre les pucerons', CURDATE() - INTERVAL 3 DAY,   'effectue'
+  UNION ALL SELECT 'leila@agritech.tn', 'Fraises',         'Traitement biologique contre l''oïdium',      CURDATE() + INTERVAL 10 DAY,  'planifie'
+) AS d
+JOIN User u ON u.email = d.email
+JOIN Plante p ON p.id_user = u.id_user AND p.nom = d.plante;

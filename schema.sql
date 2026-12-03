@@ -1,7 +1,7 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
 -- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
--- migration_photo_demande.sql, migration_materiel.sql). Those files are only for a database
+-- migration_photo_demande.sql, migration_materiel.sql, migration_boutique.sql). Those files are only for a database
 -- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
@@ -13,7 +13,7 @@ USE agritech;
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS Traitement, Plante, Commentaire, Publication,
   Production_Consommation, Energie, Categorie_Energie,
-  Materiel, CategorieMateriel, MissionDrone, Drone, DemandeFermeture, User;
+  NotificationMateriel, CommandeMateriel, Materiel, CategorieMateriel, MissionDrone, Drone, DemandeFermeture, User;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------
@@ -88,11 +88,48 @@ CREATE TABLE Materiel (
   nom              VARCHAR(150) NOT NULL,
   etat             VARCHAR(50)  NOT NULL COMMENT 'Neuf | Bon état | Usé | En panne | En réparation (checked in PHP + JS)',
   date_acquisition DATE         NOT NULL COMMENT 'purchase date, not in the future (checked in PHP + JS)',
+  prix             DECIMAL(10,2) NOT NULL COMMENT 'shop: unit price in TND, > 0',
+  quantite         INT UNSIGNED  NOT NULL DEFAULT 1 COMMENT 'shop: stock, lowered by each purchase / reservation',
+  mode_offre       ENUM('vente','reservation','vente_reservation') NOT NULL DEFAULT 'vente' COMMENT 'shop: what buyers can do',
+  seuil_alerte     INT UNSIGNED  NOT NULL DEFAULT 2 COMMENT 'shop: owner notified when stock <= this value',
   PRIMARY KEY (id_materiel),
   KEY idx_materiel_user (id_user),
   KEY idx_materiel_cat (id_categorie),
   CONSTRAINT fk_materiel_user FOREIGN KEY (id_user)      REFERENCES User (id_user)                 ON DELETE CASCADE  ON UPDATE CASCADE,
   CONSTRAINT fk_materiel_cat  FOREIGN KEY (id_categorie) REFERENCES CategorieMateriel (id_categorie) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- Shop: purchases and reservations of a material by another farmer
+CREATE TABLE CommandeMateriel (
+  id_commande      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_materiel      INT UNSIGNED NOT NULL,
+  id_user          INT UNSIGNED NOT NULL COMMENT 'buyer',
+  type_commande    ENUM('achat','reservation') NOT NULL,
+  quantite         INT UNSIGNED NOT NULL,
+  prix_unitaire    DECIMAL(10,2) NOT NULL COMMENT 'price copied at order time',
+  date_commande    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_reservation DATE         NULL COMMENT 'reservation only: date the material is booked for',
+  statut           ENUM('confirmee','en_cours','annulee') NOT NULL COMMENT 'achat = confirmee; reservation = en_cours, then annulee if cancelled',
+  PRIMARY KEY (id_commande),
+  KEY idx_commande_materiel (id_materiel),
+  KEY idx_commande_user (id_user),
+  CONSTRAINT fk_commande_materiel FOREIGN KEY (id_materiel) REFERENCES Materiel (id_materiel) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_commande_user     FOREIGN KEY (id_user)     REFERENCES User (id_user)         ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- Shop: notifications for the owner of a material (new order, low stock, out of stock, cancellation)
+CREATE TABLE NotificationMateriel (
+  id_notification INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_user         INT UNSIGNED NOT NULL COMMENT 'recipient',
+  id_materiel     INT UNSIGNED NULL,
+  type            ENUM('commande','stock_bas','rupture','annulation') NOT NULL,
+  message         VARCHAR(255) NOT NULL,
+  lu              TINYINT(1)   NOT NULL DEFAULT 0,
+  date_notif      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_notification),
+  KEY idx_notif_user (id_user, lu),
+  CONSTRAINT fk_notif_user     FOREIGN KEY (id_user)     REFERENCES User (id_user)         ON DELETE CASCADE  ON UPDATE CASCADE,
+  CONSTRAINT fk_notif_materiel FOREIGN KEY (id_materiel) REFERENCES Materiel (id_materiel) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------

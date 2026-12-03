@@ -6,17 +6,29 @@ require_once __DIR__ . '/../Models/Materiel.php';
 require_once __DIR__ . '/CategorieMaterielController.php';
 
 // SQL queries + validation for the Materiel table (joined with CategorieMateriel and User).
-// Farmer: only their own items (the owner is in every WHERE). Admin: every item, owner never changed on edit.
+// Farmer: only their own items (the owner is in every WHERE). Admin: every item, owner never changed on edit,
+// and never adds a material (RM18). Phase 2: a material is also a shop listing (price, stock, mode, threshold).
 // Prepared statements only. validate() returns [field => message] (empty array = valid).
 class MaterielController
 {
     // RM3: allowed values for "etat"
     public const ETATS = ['Neuf', 'Bon état', 'Usé', 'En panne', 'En réparation'];
+    // RM13: a material in one of these conditions cannot be ordered
+    public const ETATS_INDISPONIBLES = ['En panne', 'En réparation'];
+    // RM9: shop modes (value => label)
+    public const MODES = [
+        'vente'             => 'Vente',
+        'reservation'       => 'Réservation',
+        'vente_reservation' => 'Vente et réservation',
+    ];
     public const NOM_MIN = 2;
     public const NOM_MAX = 150;           // VARCHAR(150)
     public const DATE_MIN = '1950-01-01'; // RM4: oldest accepted purchase date
+    public const PRIX_MAX = 9999999.99;   // DECIMAL(10,2)
+    public const QUANTITE_MAX = 9999;
+    public const SEUIL_MAX = 999;
 
-    // Sortable columns: URL key => SQL column (never put user input in ORDER BY)
+    // Sortable columns: URL key => SQL expression (never put user input in ORDER BY)
     private const SORT_COLUMNS = [
         'nom'              => 'm.nom',
         'categorie'        => 'c.nom_categorie',
@@ -24,6 +36,8 @@ class MaterielController
         'etat'             => "FIELD(m.etat, 'Neuf', 'Bon état', 'Usé', 'En réparation', 'En panne')",
         'date_acquisition' => 'm.date_acquisition',
         'proprietaire'     => 'u.nom',
+        'prix'             => 'm.prix',
+        'stock'            => 'm.quantite',
     ];
 
     // ===============================================================
@@ -37,11 +51,38 @@ class MaterielController
         return $d !== false && $d->format('Y-m-d') === $date;
     }
 
+    // '1200', '1 200,5' or '1200.50' -> 1200.5 ; null if not a price > 0 with at most 2 decimals
+    public function parsePrix(string $raw): ?float
+    {
+        $raw = str_replace([' ', ','], ['', '.'], trim($raw));
+        if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/', $raw)) {
+            return null;
+        }
+        $value = (float) $raw;
+        return ($value > 0 && $value <= self::PRIX_MAX) ? $value : null;
+    }
+
+    // Whole number between $min and $max, null otherwise ('3' ok, '3.5', '-1', 'abc' refused)
+    public function parseEntier(string $raw, int $min, int $max): ?int
+    {
+        $raw = trim($raw);
+        if (!preg_match('/^\d{1,6}$/', $raw)) {
+            return null;
+        }
+        $value = (int) $raw;
+        return ($value >= $min && $value <= $max) ? $value : null;
+    }
+
+    // $data keys: nom, id_categorie, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte (raw strings).
     // $idOwner = owner of the item (session for a farmer, existing owner on an admin edit).
     // $excludeId = id of the item being edited.
-    public function validate(int $idOwner, string $nom, int $idCategorie, string $etat, string $date, ?int $excludeId = null): array
+    public function validate(int $idOwner, array $data, ?int $excludeId = null): array
     {
         $errors = [];
+        $nom = (string) ($data['nom'] ?? '');
+        $idCategorie = (int) ($data['id_categorie'] ?? 0);
+        $etat = (string) ($data['etat'] ?? '');
+        $date = (string) ($data['date_acquisition'] ?? '');
 
         $length = mb_strlen($nom);
         if ($nom === '') {
@@ -72,11 +113,42 @@ class MaterielController
             $errors['date_acquisition'] = "La date d'acquisition doit être après le 01/01/1950.";
         }
 
+        // RM9: shop fields
+        if ($this->parsePrix((string) ($data['prix'] ?? '')) === null) {
+            $errors['prix'] = 'Le prix doit être un nombre supérieur à 0 (2 décimales maximum).';
+        }
+        if ($this->parseEntier((string) ($data['quantite'] ?? ''), 0, self::QUANTITE_MAX) === null) {
+            $errors['quantite'] = 'Le stock doit être un nombre entier entre 0 et ' . self::QUANTITE_MAX . '.';
+        }
+        if (!array_key_exists((string) ($data['mode_offre'] ?? ''), self::MODES)) {
+            $errors['mode_offre'] = 'Choisissez « Vente », « Réservation » ou « Vente et réservation ».';
+        }
+        if ($this->parseEntier((string) ($data['seuil_alerte'] ?? ''), 0, self::SEUIL_MAX) === null) {
+            $errors['seuil_alerte'] = "Le seuil d'alerte doit être un nombre entier entre 0 et " . self::SEUIL_MAX . '.';
+        }
+
         // RM5: no two items with the same name in the same category for the same owner
         if (!isset($errors['nom']) && $categorieOk && $this->nameExistsForUser($idOwner, $idCategorie, $nom, $excludeId)) {
             $errors['nom'] = 'Ce propriétaire a déjà un matériel portant ce nom dans cette catégorie.';
         }
         return $errors;
+    }
+
+    // Builds the Model from validated form data (call validate() first)
+    public function fromForm(?int $id, int $idOwner, array $data): Materiel
+    {
+        return new Materiel(
+            $id,
+            $idOwner,
+            (int) $data['id_categorie'],
+            (string) $data['nom'],
+            (string) $data['etat'],
+            (string) $data['date_acquisition'],
+            (float) $this->parsePrix((string) $data['prix']),
+            (int) $this->parseEntier((string) $data['quantite'], 0, self::QUANTITE_MAX),
+            (string) $data['mode_offre'],
+            (int) $this->parseEntier((string) $data['seuil_alerte'], 0, self::SEUIL_MAX)
+        );
     }
 
     public function nameExistsForUser(int $idUser, int $idCategorie, string $nom, ?int $excludeId = null): bool
@@ -93,13 +165,30 @@ class MaterielController
         return (int) $query->fetchColumn() > 0;
     }
 
+    // RM11 + RM13: can this listing be bought / reserved right now?
+    public function peutAcheter(array $m): bool
+    {
+        return $this->estDisponible($m) && in_array($m['mode_offre'], ['vente', 'vente_reservation'], true);
+    }
+
+    public function peutReserver(array $m): bool
+    {
+        return $this->estDisponible($m) && in_array($m['mode_offre'], ['reservation', 'vente_reservation'], true);
+    }
+
+    public function estDisponible(array $m): bool
+    {
+        return (int) $m['quantite'] > 0 && !in_array($m['etat'], self::ETATS_INDISPONIBLES, true);
+    }
+
     // ===============================================================
     // Read (JOIN CategorieMateriel + User)
     // ===============================================================
 
     // WHERE clause shared by the lists and the stats. Invalid filter values are ignored.
-    // $filters keys: q (name search), id_categorie, etat, id_user (admin only)
-    private function buildWhere(?int $idUser, array $filters): array
+    // $filters keys: q (name search), id_categorie, etat, id_user (admin only), mode (achat|reservation), dispo ('1')
+    // $exclude = user id whose items are hidden (the shop never shows your own items)
+    private function buildWhere(?int $idUser, array $filters, ?int $exclude = null): array
     {
         $where = [];
         $params = [];
@@ -109,6 +198,11 @@ class MaterielController
         } elseif ((int) ($filters['id_user'] ?? 0) > 0) {
             $where[] = 'm.id_user = :owner';
             $params['owner'] = (int) $filters['id_user'];
+        }
+        if ($exclude !== null) {
+            $where[] = 'm.id_user <> :exclu';
+            $where[] = "u.statut = 'actif'"; // listings of disabled accounts are hidden from the shop
+            $params['exclu'] = $exclude;
         }
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
@@ -125,44 +219,73 @@ class MaterielController
             $where[] = 'm.etat = :etat';
             $params['etat'] = $etat;
         }
+        $mode = (string) ($filters['mode'] ?? '');
+        if ($mode === 'achat') {
+            $where[] = "m.mode_offre IN ('vente', 'vente_reservation')";
+        } elseif ($mode === 'reservation') {
+            $where[] = "m.mode_offre IN ('reservation', 'vente_reservation')";
+        }
+        if (($filters['dispo'] ?? '') === '1') {
+            $where[] = "m.quantite > 0 AND m.etat NOT IN ('En panne', 'En réparation')";
+        }
         return [count($where) > 0 ? ' WHERE ' . implode(' AND ', $where) : '', $params];
     }
 
-    // $idUser = null: every item (admin). Otherwise only this farmer's items.
-    public function listMateriels(?int $idUser = null, array $filters = [], string $sort = '', string $dir = 'asc'): array
+    private function orderBy(string $sort, string $dir): string
     {
-        $orderBy = 'm.nom ASC, m.id_materiel ASC';
         if (isset(self::SORT_COLUMNS[$sort])) {
-            $orderBy = self::SORT_COLUMNS[$sort] . ' ' . ($dir === 'desc' ? 'DESC' : 'ASC') . ', m.id_materiel ASC';
+            return self::SORT_COLUMNS[$sort] . ' ' . ($dir === 'desc' ? 'DESC' : 'ASC') . ', m.id_materiel ASC';
         }
-        [$where, $params] = $this->buildWhere($idUser, $filters);
-        $sql = 'SELECT m.id_materiel, m.id_user, m.id_categorie, m.nom, m.etat, m.date_acquisition,
+        return 'm.nom ASC, m.id_materiel ASC';
+    }
+
+    private const SELECT_LIST = 'SELECT m.id_materiel, m.id_user, m.id_categorie, m.nom, m.etat, m.date_acquisition,
+                       m.prix, m.quantite, m.mode_offre, m.seuil_alerte,
                        c.nom_categorie, u.nom AS nom_user, u.prenom AS prenom_user, u.email AS email_user
                 FROM Materiel m
                 JOIN CategorieMateriel c ON c.id_categorie = m.id_categorie
-                JOIN User u ON u.id_user = m.id_user'
-             . $where . ' ORDER BY ' . $orderBy;
-        $query = config::getConnexion()->prepare($sql);
+                JOIN User u ON u.id_user = m.id_user';
+
+    // $idUser = null: every item (admin). Otherwise only this farmer's items ("Mes annonces").
+    public function listMateriels(?int $idUser = null, array $filters = [], string $sort = '', string $dir = 'asc'): array
+    {
+        [$where, $params] = $this->buildWhere($idUser, $filters);
+        $query = config::getConnexion()->prepare(self::SELECT_LIST . $where . ' ORDER BY ' . $this->orderBy($sort, $dir));
         $query->execute($params);
         return $query->fetchAll();
     }
 
-    // RM8: counters for the selection: ['total' => n, 'en_panne' => n, 'en_reparation' => n]
+    // Shop: the listings of the OTHER active farmers. Available items first by default.
+    public function listBoutique(int $me, array $filters = [], string $sort = '', string $dir = 'asc'): array
+    {
+        [$where, $params] = $this->buildWhere(null, ['id_user' => ''] + $filters, $me);
+        $order = isset(self::SORT_COLUMNS[$sort])
+            ? $this->orderBy($sort, $dir)
+            : "(m.quantite > 0 AND m.etat NOT IN ('En panne', 'En réparation')) DESC, m.nom ASC, m.id_materiel ASC";
+        $query = config::getConnexion()->prepare(self::SELECT_LIST . $where . ' ORDER BY ' . $order);
+        $query->execute($params);
+        return $query->fetchAll();
+    }
+
+    // RM8 + shop counters for the selection
     public function getStats(?int $idUser = null, array $filters = []): array
     {
         [$where, $params] = $this->buildWhere($idUser, $filters);
         $sql = 'SELECT COUNT(*) AS total,
                        COALESCE(SUM(m.etat = \'En panne\'), 0) AS en_panne,
-                       COALESCE(SUM(m.etat = \'En réparation\'), 0) AS en_reparation
-                FROM Materiel m' . $where;
+                       COALESCE(SUM(m.etat = \'En réparation\'), 0) AS en_reparation,
+                       COALESCE(SUM(m.quantite = 0), 0) AS rupture,
+                       COALESCE(SUM(m.quantite > 0 AND m.quantite <= m.seuil_alerte), 0) AS stock_bas,
+                       COALESCE(SUM(m.quantite), 0) AS unites
+                FROM Materiel m JOIN User u ON u.id_user = m.id_user' . $where;
         $query = config::getConnexion()->prepare($sql);
         $query->execute($params);
         $row = $query->fetch() ?: [];
-        return [
-            'total'         => (int) ($row['total'] ?? 0),
-            'en_panne'      => (int) ($row['en_panne'] ?? 0),
-            'en_reparation' => (int) ($row['en_reparation'] ?? 0),
-        ];
+        $stats = [];
+        foreach (['total', 'en_panne', 'en_reparation', 'rupture', 'stock_bas', 'unites'] as $key) {
+            $stats[$key] = (int) ($row[$key] ?? 0);
+        }
+        return $stats;
     }
 
     // Users who own at least one item (admin owner filter)
@@ -176,10 +299,10 @@ class MaterielController
         return $query->fetchAll();
     }
 
-    // One item with its category and owner (admin)
+    // One item with its category and owner
     public function getMaterielById(int $id): ?array
     {
-        $sql = 'SELECT m.*, c.nom_categorie, u.nom AS nom_user, u.prenom AS prenom_user
+        $sql = 'SELECT m.*, c.nom_categorie, u.nom AS nom_user, u.prenom AS prenom_user, u.statut AS statut_user
                 FROM Materiel m
                 JOIN CategorieMateriel c ON c.id_categorie = m.id_categorie
                 JOIN User u ON u.id_user = m.id_user
@@ -199,22 +322,42 @@ class MaterielController
         return $row ?: null;
     }
 
+    // RM17: reservations still running on this item
+    public function countReservationsEnCours(int $id): int
+    {
+        $sql = "SELECT COUNT(*) FROM CommandeMateriel WHERE id_materiel = :id AND type_commande = 'reservation' AND statut = 'en_cours'";
+        $query = config::getConnexion()->prepare($sql);
+        $query->execute(['id' => $id]);
+        return (int) $query->fetchColumn();
+    }
+
     // ===============================================================
     // Create / Update / Delete
     // ===============================================================
 
-    public function addMateriel(Materiel $materiel): void
+    // RM18: only a farmer can own a material. Returns false (nothing inserted) if the owner is an admin.
+    public function addMateriel(Materiel $materiel): bool
     {
-        $sql = 'INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition)
-                VALUES (:user, :cat, :nom, :etat, :date)';
+        $query = config::getConnexion()->prepare('SELECT role FROM User WHERE id_user = :id');
+        $query->execute(['id' => $materiel->getIdUser()]);
+        if ($query->fetchColumn() !== 'agriculteur') {
+            return false;
+        }
+        $sql = 'INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte)
+                VALUES (:user, :cat, :nom, :etat, :date, :prix, :quantite, :mode, :seuil)';
         $query = config::getConnexion()->prepare($sql);
         $query->execute([
-            'user' => $materiel->getIdUser(),
-            'cat'  => $materiel->getIdCategorie(),
-            'nom'  => $materiel->getNom(),
-            'etat' => $materiel->getEtat(),
-            'date' => $materiel->getDateAcquisition(),
+            'user'     => $materiel->getIdUser(),
+            'cat'      => $materiel->getIdCategorie(),
+            'nom'      => $materiel->getNom(),
+            'etat'     => $materiel->getEtat(),
+            'date'     => $materiel->getDateAcquisition(),
+            'prix'     => number_format($materiel->getPrix(), 2, '.', ''),
+            'quantite' => $materiel->getQuantite(),
+            'mode'     => $materiel->getModeOffre(),
+            'seuil'    => $materiel->getSeuilAlerte(),
         ]);
+        return true;
     }
 
     // The owner is never updated. $owner = id: farmer (only their item) — null: admin (any item).
@@ -225,14 +368,19 @@ class MaterielController
         if (!$exists) {
             return false;
         }
-        $sql = 'UPDATE Materiel SET id_categorie = :cat, nom = :nom, etat = :etat, date_acquisition = :date
+        $sql = 'UPDATE Materiel SET id_categorie = :cat, nom = :nom, etat = :etat, date_acquisition = :date,
+                       prix = :prix, quantite = :quantite, mode_offre = :mode, seuil_alerte = :seuil
                 WHERE id_materiel = :id';
         $params = [
-            'cat'  => $materiel->getIdCategorie(),
-            'nom'  => $materiel->getNom(),
-            'etat' => $materiel->getEtat(),
-            'date' => $materiel->getDateAcquisition(),
-            'id'   => $id,
+            'cat'      => $materiel->getIdCategorie(),
+            'nom'      => $materiel->getNom(),
+            'etat'     => $materiel->getEtat(),
+            'date'     => $materiel->getDateAcquisition(),
+            'prix'     => number_format($materiel->getPrix(), 2, '.', ''),
+            'quantite' => $materiel->getQuantite(),
+            'mode'     => $materiel->getModeOffre(),
+            'seuil'    => $materiel->getSeuilAlerte(),
+            'id'       => $id,
         ];
         if ($owner !== null) {
             $sql .= ' AND id_user = :moi';
@@ -243,9 +391,16 @@ class MaterielController
         return true;
     }
 
-    // $owner as in updateMateriel. false = nothing deleted (not found or not yours)
-    public function deleteMateriel(int $id, ?int $owner = null): bool
+    // $owner as in updateMateriel. Returns 'supprime', 'introuvable' or 'reservations' (RM17).
+    public function deleteMateriel(int $id, ?int $owner = null): string
     {
+        $exists = $owner === null ? $this->getMaterielById($id) !== null : $this->getMaterielForUser($id, $owner) !== null;
+        if (!$exists) {
+            return 'introuvable';
+        }
+        if ($this->countReservationsEnCours($id) > 0) {
+            return 'reservations';
+        }
         $sql = 'DELETE FROM Materiel WHERE id_materiel = :id';
         $params = ['id' => $id];
         if ($owner !== null) {
@@ -254,6 +409,6 @@ class MaterielController
         }
         $query = config::getConnexion()->prepare($sql);
         $query->execute($params);
-        return $query->rowCount() > 0;
+        return $query->rowCount() > 0 ? 'supprime' : 'introuvable';
     }
 }

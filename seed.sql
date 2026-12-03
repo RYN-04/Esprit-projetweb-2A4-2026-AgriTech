@@ -47,22 +47,50 @@ INSERT INTO CategorieMateriel (nom_categorie, description) VALUES
   ('Petit outillage',          'Outils manuels et petit matériel');
 -- « Petit outillage » reste sans matériel : c'est la catégorie qu'on peut supprimer pendant la démo.
 
-INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition)
-SELECT u.id_user, c.id_categorie, d.nom, d.etat, d.date_acquisition
+-- Boutique : prix (TND), stock, mode (vente | reservation | vente_reservation), seuil d'alerte du stock.
+-- L'admin ne possède pas de matériel (il modère seulement).
+INSERT INTO Materiel (id_user, id_categorie, nom, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte)
+SELECT u.id_user, c.id_categorie, d.nom, d.etat, d.date_acquisition, d.prix, d.quantite, d.mode_offre, d.seuil_alerte
 FROM (
-  SELECT 'sami@agritech.tn'  AS email, 'Tracteurs'                AS cat, 'Tracteur Massey Ferguson 290'  AS nom, 'En panne'      AS etat, '2015-04-20' AS date_acquisition
-  UNION ALL SELECT 'sami@agritech.tn',  'Outils de travail du sol', 'Charrue réversible 3 socs',      'Bon état',      '2022-09-12'
-  UNION ALL SELECT 'sami@agritech.tn',  'Irrigation',               'Goutte-à-goutte 1 ha',           'Neuf',          '2025-03-10'
-  UNION ALL SELECT 'sami@agritech.tn',  'Semis et plantation',      'Semoir pneumatique 4 rangs',     'Usé',           '2018-02-05'
-  UNION ALL SELECT 'sami@agritech.tn',  'Transport',                'Remorque agricole 6 t',          'Bon état',      '2020-07-18'
-  UNION ALL SELECT 'leila@agritech.tn', 'Irrigation',               'Pompe solaire 2 kW',             'En réparation', '2021-06-01'
-  UNION ALL SELECT 'leila@agritech.tn', 'Récolte',                  'Faucheuse rotative',             'Bon état',      '2019-05-14'
-  UNION ALL SELECT 'leila@agritech.tn', 'Traitement des cultures',  'Pulvérisateur porté 400 L',      'Neuf',          '2026-01-08'
-  UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',      'Bon état',      '2021-03-15'
-  UNION ALL SELECT 'admin@agritech.tn', 'Outils de travail du sol', 'Herse rotative 3 m',             'Usé',           '2016-10-02'
+  SELECT 'sami@agritech.tn'  AS email, 'Tracteurs'                AS cat, 'Tracteur Massey Ferguson 290'  AS nom, 'En panne'      AS etat, '2015-04-20' AS date_acquisition, 45000.00 AS prix, 1 AS quantite, 'vente' AS mode_offre, 0 AS seuil_alerte
+  UNION ALL SELECT 'sami@agritech.tn',  'Outils de travail du sol', 'Charrue réversible 3 socs',  'Bon état',      '2022-09-12',  3200.00,  2, 'vente_reservation', 1
+  UNION ALL SELECT 'sami@agritech.tn',  'Irrigation',               'Goutte-à-goutte 1 ha',       'Neuf',          '2025-03-10',   850.00, 10, 'vente',             3
+  UNION ALL SELECT 'sami@agritech.tn',  'Semis et plantation',      'Semoir pneumatique 4 rangs', 'Usé',           '2018-02-05',  1200.00,  0, 'reservation',       0
+  UNION ALL SELECT 'sami@agritech.tn',  'Transport',                'Remorque agricole 6 t',      'Bon état',      '2020-07-18',  5400.00,  3, 'vente_reservation', 2
+  UNION ALL SELECT 'leila@agritech.tn', 'Irrigation',               'Pompe solaire 2 kW',         'En réparation', '2021-06-01',  2600.00,  2, 'vente',             1
+  UNION ALL SELECT 'leila@agritech.tn', 'Récolte',                  'Faucheuse rotative',         'Bon état',      '2019-05-14',  4100.00,  1, 'reservation',       0
+  UNION ALL SELECT 'leila@agritech.tn', 'Traitement des cultures',  'Pulvérisateur porté 400 L',  'Neuf',          '2026-01-08',  1900.00,  4, 'vente',             4
+  UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',  'Bon état',      '2021-03-15', 98000.00,  1, 'vente_reservation', 0
+  UNION ALL SELECT 'leila@agritech.tn', 'Outils de travail du sol', 'Herse rotative 3 m',         'Usé',           '2016-10-02',  2300.00,  2, 'vente',             1
 ) AS d
 JOIN User u ON u.email = d.email
 JOIN CategorieMateriel c ON c.nom_categorie = d.cat;
+
+-- Commandes déjà passées (le stock ci-dessus en tient déjà compte) :
+--   Leila a réservé le seul semoir de Sami (stock 1 -> 0 : rupture),
+--   Sami a acheté 2 pulvérisateurs à Leila (6 -> 4 : stock bas, seuil 4),
+--   Sami avait réservé la faucheuse de Leila puis a annulé (stock rendu).
+INSERT INTO CommandeMateriel (id_materiel, id_user, type_commande, quantite, prix_unitaire, date_commande, date_reservation, statut)
+SELECT m.id_materiel, u.id_user, d.type_commande, d.quantite, m.prix, d.date_commande, d.date_reservation, d.statut
+FROM (
+  SELECT 'Semoir pneumatique 4 rangs' AS materiel, 'leila@agritech.tn' AS acheteur, 'reservation' AS type_commande, 1 AS quantite, NOW() - INTERVAL 2 DAY AS date_commande, CURDATE() + INTERVAL 7 DAY AS date_reservation, 'en_cours' AS statut
+  UNION ALL SELECT 'Pulvérisateur porté 400 L', 'sami@agritech.tn', 'achat',       2, NOW() - INTERVAL 1 DAY,  NULL,                       'confirmee'
+  UNION ALL SELECT 'Faucheuse rotative',        'sami@agritech.tn', 'reservation', 1, NOW() - INTERVAL 5 DAY,  CURDATE() + INTERVAL 3 DAY, 'annulee'
+) AS d
+JOIN Materiel m ON m.nom = d.materiel
+JOIN User u ON u.email = d.acheteur;
+
+-- Notifications des propriétaires (les mêmes que l'application aurait créées)
+INSERT INTO NotificationMateriel (id_user, id_materiel, type, message, lu, date_notif)
+SELECT m.id_user, m.id_materiel, d.type, d.message, d.lu, d.date_notif
+FROM (
+  SELECT 'Semoir pneumatique 4 rangs' AS materiel, 'commande' AS type, 'Leila Trabelsi a réservé 1 × « Semoir pneumatique 4 rangs ».' AS message, 0 AS lu, NOW() - INTERVAL 2 DAY AS date_notif
+  UNION ALL SELECT 'Semoir pneumatique 4 rangs', 'rupture',    'Rupture de stock : « Semoir pneumatique 4 rangs » n''est plus disponible (0 en stock).', 0, NOW() - INTERVAL 2 DAY
+  UNION ALL SELECT 'Pulvérisateur porté 400 L',  'commande',   'Sami Ben Ali a acheté 2 × « Pulvérisateur porté 400 L ».', 0, NOW() - INTERVAL 1 DAY
+  UNION ALL SELECT 'Pulvérisateur porté 400 L',  'stock_bas',  'Stock bas : il reste 4 « Pulvérisateur porté 400 L » (seuil d''alerte : 4).', 0, NOW() - INTERVAL 1 DAY
+  UNION ALL SELECT 'Faucheuse rotative',         'annulation', 'Sami Ben Ali a annulé sa réservation de 1 × « Faucheuse rotative ». Le stock a été rendu.', 1, NOW() - INTERVAL 4 DAY
+) AS d
+JOIN Materiel m ON m.nom = d.materiel;
 
 -- ---------------------------------------------------------------
 -- Module Énergie : catégories fixes + sources (partagées si id_user NULL) + opérations

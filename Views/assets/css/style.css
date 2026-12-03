@@ -41,7 +41,6 @@ header.site-header { position: sticky; top: 0; z-index: 50; background: var(--da
 .site-header nav a.nav-cta::after { display: none; }
 .site-header nav a.nav-cta:hover { background: #e3b023; }
 .site-header nav a.nav-cta.active { box-shadow: 0 0 0 2px #fff inset; }
-.nav-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #e53935; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1; vertical-align: 1px; }
 .nav-toggle { display: none; background: transparent; border: 1px solid rgba(255, 255, 255, .3); color: #fff; padding: 8px 16px; border-radius: 999px; font: 500 .85rem var(--font); cursor: pointer; }
 .nav-toggle:hover { background: rgba(255, 255, 255, .1); transform: none; }
 
@@ -253,3 +252,49 @@ input[type="file"]::file-selector-button:hover { background: var(--primary); }
 .face-oval { position: absolute; inset: 10% 24%; border: 3px dashed rgba(255, 255, 255, .85); border-radius: 50%; pointer-events: none; }
 .face-msg { min-height: 2.6em; margin: 14px 0; color: var(--muted, #5d6d66); }
 .face-box .button { width: auto; padding: 10px 26px; }
+
+/* ---- Cloche de notifications (navbar) ---- */
+.site-header .bar > nav { order: 2; }
+.notif-menu { position: relative; order: 3; }
+.notif-menu summary { position: relative; display: grid; place-items: center; width: 40px; height: 40px; list-style: none; cursor: pointer; color: #fff; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); transition: background .2s; }
+.notif-menu summary::-webkit-details-marker { display: none; }
+.notif-menu summary:hover, .notif-menu[open] summary { background: rgba(255, 255, 255, .18); }
+.notif-menu summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.notif-badge { position: absolute; top: -4px; right: -4px; display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: #e53935; color: #fff; font-size: .68rem; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--dark); }
+.notif-dropdown { position: absolute; right: 0; top: calc(100% + 10px); z-index: 70; width: min(360px, calc(100vw - 32px)); overflow: hidden; background: #fff; color: var(--text); border-radius: 16px; box-shadow: 0 14px 36px rgba(0, 0, 0, .24); }
+.notif-dropdown-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+.notif-dropdown-head strong { color: var(--dark); }
+.notif-dropdown-head span { font-size: .8rem; color: var(--muted); }
+.notif-dropdown-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: .9rem; color: var(--muted); }
+.notif-dropdown-list { list-style: none; margin: 0; padding: 6px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; }
+.notif-dropdown-list a { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: .86rem; line-height: 1.4; white-space: normal; }
+.notif-dropdown-list a:hover { background: var(--bg); }
+.notif-dropdown-list li.is-unread a { background: #f3f9f1; }
+.notif-dropdown-list li.is-unread a:hover { background: #e9f3e5; }
+.notif-dot { flex-shrink: 0; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--primary); }
+.notif-dropdown-list li.stock_bas .notif-dot { background: #e0a100; }
+.notif-dropdown-list li.rupture .notif-dot { background: #e53935; }
+.notif-dropdown-list li.annulation .notif-dot { background: #90a4ae; }
+.notif-dropdown-list li:not(.is-unread) .notif-text { color: var(--muted); }
+.notif-text { min-width: 0; overflow-wrap: anywhere; }
+.notif-text small { display: block; margin-top: 2px; font-size: .74rem; color: var(--muted); }
+.notif-dropdown-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px 12px; border-top: 1px solid var(--border); }
+.notif-dropdown-foot a { font-size: .86rem; font-weight: 700; color: var(--primary); text-decoration: none; }
+.notif-dropdown-foot a:hover { text-decoration: underline; }
+.notif-dropdown-foot form { margin: 0; }
+.notif-dropdown-foot button { width: auto; margin: 0; padding: 7px 14px; font-size: .8rem; border-radius: 999px; background: transparent; color: var(--dark); box-shadow: inset 0 0 0 1.5px var(--border); }
+.notif-dropdown-foot button:hover { background: var(--dark); color: #fff; transform: none; }
+
+/* menu replié (burger) : la cloche reste visible à côté du bouton Menu */
+@media (max-width: 1320px) {
+  .site-header .bar { gap: 10px; }
+  .site-header .bar > .brand { margin-right: auto; }
+  .notif-menu { order: 1; }
+  .site-header .nav-toggle { order: 2; }
+  .site-header .bar > nav { order: 3; }
+}
+@media (max-width: 760px) {
+  .notif-dropdown { position: fixed; left: 16px; right: 16px; top: 64px; width: auto; }
+}
+.notif-dropdown-list li.refus .notif-dot { background: #e53935; }
+.notif-dropdown-list li.confirmation .notif-dot, .notif-dropdown-list li.retour .notif-dot { background: #43a047; }

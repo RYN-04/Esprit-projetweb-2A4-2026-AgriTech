@@ -21,7 +21,7 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
     ['annulee' => "Réservation annulée : le stock a été rendu et l'acheteur comme le vendeur ont été prévenus."],
     [
         'introuvable' => 'Commande introuvable.',
-        'impossible'  => "Seule une réservation en cours peut être annulée.",
+        'impossible'  => 'Seule une réservation en attente ou confirmée peut être annulée.',
         'csrf'        => 'Requête invalide. Rechargez la page et réessayez.',
     ]
 );
@@ -54,8 +54,8 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
 
           <div class="mat-stats mat-stats-4">
             <a class="mat-stat" href="?type=achat"><span class="mat-stat-icon"><?= matIcon('cart') ?></span><div><span>Achats</span><strong><?= $stats['achats'] ?></strong></div></a>
-            <a class="mat-stat" href="?type=reservation&amp;statut=en_cours"><span class="mat-stat-icon"><?= matIcon('calendar') ?></span><div><span>Réservations en cours</span><strong><?= $stats['reservations'] ?></strong></div></a>
-            <a class="mat-stat" href="?statut=annulee"><span class="mat-stat-icon"><?= matIcon('x') ?></span><div><span>Annulées</span><strong><?= $stats['annulees'] ?></strong></div></a>
+            <a class="mat-stat" href="?type=reservation&amp;statut=en_cours"><span class="mat-stat-icon"><?= matIcon('calendar') ?></span><div><span>Réservations actives (dont en attente)</span><strong><?= $stats['reservations'] ?> (<?= $stats['a_traiter'] ?>)</strong></div></a>
+            <a class="mat-stat" href="?statut=annulee"><span class="mat-stat-icon"><?= matIcon('x') ?></span><div><span>Annulées / refusées</span><strong><?= $stats['annulees'] ?></strong></div></a>
             <div class="mat-stat"><span class="mat-stat-icon"><?= matIcon('tag') ?></span><div><span>Montant (hors annulées)</span><strong><?= e(matPrix($stats['montant'])) ?></strong></div></div>
           </div>
 
@@ -124,7 +124,7 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
                       <td class="num" data-label="Montant"><strong><?= e(matPrix($c['montant'])) ?></strong><small class="mat-block"><?= (int) $c['quantite'] ?> × <?= e(matPrix($c['prix_unitaire'])) ?></small></td>
                       <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
                       <td class="mat-cell-actions">
-                        <?php if ($c['type_commande'] === 'reservation' && $c['statut'] === 'en_cours'): ?>
+                        <?php if ($c['type_commande'] === 'reservation' && in_array($c['statut'], CommandeMaterielController::STATUTS_ACTIFS, true)): ?>
                           <div class="mat-actions">
                             <form method="post" action="commande_annuler.php" data-confirm="Annuler la réservation de <?= e($c['prenom_acheteur'] . ' ' . $c['nom_acheteur']) ?> (<?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> ») ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
                               <?= csrfField() ?>

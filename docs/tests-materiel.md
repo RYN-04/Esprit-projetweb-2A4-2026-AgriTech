@@ -37,6 +37,14 @@ Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](g
 - [x] ✅ Annuler deux fois, annuler la réservation d'un autre, `annuler.php` en GET → refusés.
 - [ ] Deux acheteurs qui valident le dernier exemplaire **exactement au même instant** (protégé par `SELECT … FOR UPDATE`, non reproduit à la main).
 
+## Cycle d'une réservation (`commandes.php?vue=recues`, `reservation_action.php`) — 01/12/2026
+- [x] ✅ Nouvelle réservation « En attente » ; le vendeur voit Accepter / Refuser et le compteur « à accepter ».
+- [x] ✅ Accepter → « Confirmée », acheteur notifié ; accepter deux fois ou « rendu » avant la date → refusé.
+- [x] ✅ Rendu (date atteinte) → « Terminée », stock 0 → 1, acheteur notifié ; Refuser → « Refusée », stock 1 → 3, acheteur notifié.
+- [x] ✅ L'acheteur peut annuler une réservation acceptée (date non passée) ; suppression d'une annonce avec réservation acceptée → refusée.
+- [x] ✅ Réservation d'un autre vendeur, action inconnue, sans CSRF, en GET → refusé / rien ne change.
+- [x] ✅ `migration_reservations.sql` sur une base existante : les réservations « en_cours » restent valides (en attente).
+
 ## Notifications (`Views/materiel/notifications.php`)
 - [x] ✅ Pastille rouge sur le lien « Matériel agricole » de la navbar et sur l'onglet ; disparaît après « Tout marquer comme lu ».
 - [x] ✅ Filtre par type, bouton ✓ d'une notification, « Supprimer les lues » (les non lues restent) ; marquer la notification d'un autre utilisateur → rien ne change.

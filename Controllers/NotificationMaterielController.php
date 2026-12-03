@@ -8,7 +8,7 @@ require_once __DIR__ . '/../Models/NotificationMateriel.php';
 // (the recipient is in every WHERE). Notifications are created by CommandeMaterielController (RM15, RM16).
 class NotificationMaterielController
 {
-    public const TYPES = ['commande', 'stock_bas', 'rupture', 'annulation'];
+    public const TYPES = ['commande', 'stock_bas', 'rupture', 'annulation', 'confirmation', 'refus', 'retour'];
 
     public function addNotification(NotificationMateriel $notification): void
     {

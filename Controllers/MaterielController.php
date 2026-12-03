@@ -352,7 +352,7 @@ class MaterielController
     // RM17: reservations still running on this item
     public function countReservationsEnCours(int $id): int
     {
-        $sql = "SELECT COUNT(*) FROM CommandeMateriel WHERE id_materiel = :id AND type_commande = 'reservation' AND statut = 'en_cours'";
+        $sql = "SELECT COUNT(*) FROM CommandeMateriel WHERE id_materiel = :id AND type_commande = 'reservation' AND statut IN ('en_cours', 'confirmee')";
         $query = config::getConnexion()->prepare($sql);
         $query->execute(['id' => $id]);
         return (int) $query->fetchColumn();

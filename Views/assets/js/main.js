@@ -27,8 +27,18 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 });
 
-// Menu utilisateur : se ferme quand on clique en dehors
+// Menu utilisateur et cloche de notifications : se ferment quand on clique en dehors (ou avec Échap),
+// et un seul des deux est ouvert à la fois
 document.addEventListener('click', function (e) {
-  var menu = document.querySelector('.user-menu[open]');
-  if (menu && !menu.contains(e.target)) { menu.removeAttribute('open'); }
+  document.querySelectorAll('.user-menu[open], .notif-menu[open]').forEach(function (menu) {
+    if (!menu.contains(e.target)) { menu.removeAttribute('open'); }
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') { return; }
+  document.querySelectorAll('.user-menu[open], .notif-menu[open]').forEach(function (menu) {
+    menu.removeAttribute('open');
+    var summary = menu.querySelector('summary');
+    if (summary) { summary.focus(); }
+  });
 });

@@ -292,9 +292,23 @@ Seed situation: Sami's Semoir is at **0** (reserved by Leila), Leila's Pulvéris
 |---|---|
 | As Sami, **Réserver** « Tracteur John Deere 5075E » | The **Réserver** choice is selected and the **Date de réservation** field is shown (hidden when you click **Acheter**) |
 | Date empty / yesterday / in 120 days | « …obligatoire. » / « …ne peut pas être dans le passé. » / « …au maximum 90 jours à l'avance. » (JS, then PHP) |
-| Date in 3 days → **Confirmer** | « Réservation enregistrée… »; status « En cours » with « pour le … »; the tractor stock goes 1 → 0 (« Rupture » in the shop); Leila notified |
-| **Annuler** on that reservation → confirm | « Réservation annulée : le stock a été rendu au vendeur. »; status « Annulée »; stock back to 1; Leila gets « Annulation » |
+| Date in 3 days → **Confirmer** | « Réservation envoyée : elle est en attente de l'accord du vendeur… »; status « En attente » with « pour le … »; the units are held (stock lowered); the seller gets « … demande à réserver … : acceptez ou refusez » |
+| **Annuler** on that reservation → confirm | « Réservation annulée : le stock a été rendu au vendeur. »; status « Annulée »; stock back; seller gets « Annulation » |
 | Purchases | Have no **Annuler** button (final) |
+
+### 4ter.4 bis Seller answers a reservation — RM19, RM20
+Seed: Leila reserved Sami's Semoir (in 7 days, « En attente »); Sami's reservation of Leila's tractor was accepted and its date is **yesterday**.
+
+| Steps | Expected |
+|---|---|
+| As **Sami** → **Mes commandes** → **Commandes reçues** | Counter « Réservations à accepter : 1 » (red); the Semoir row has **Accepter** and **Refuser** |
+| **Accepter** | « Réservation acceptée : l'acheteur a été prévenu. »; status « Confirmée »; next to it « Rendu possible à partir du … »; Leila gets « Réservation acceptée » (bell + Notifications) |
+| Try to delete the Semoir listing | Refused: reservation still active (RM17) |
+| As **Leila** → **Commandes reçues** → tractor row | Button **Rendu** (date reached) → confirm → « Matériel marqué comme rendu… »; status « Terminée (rendu) »; tractor stock 0 → 1; Sami gets « Matériel rendu » |
+| As Leila, reserve 2 × Sami's Remorque; as Sami **Refuser** → confirm | Status « Refusée »; Remorque stock back to 3; Leila gets « Réservation refusée » |
+| As the buyer, cancel a reservation that was **accepted** (date not passed) | Allowed: « Annulée », stock back, seller notified |
+| Forged POST to `reservation_action.php`: someone else's reservation / `action=supprimer` / accept twice / « rendu » before the date / no CSRF / GET | « Commande introuvable » / « Cette action n'est plus possible… » / CSRF error / nothing happens |
+| Admin → **Commandes** | Statuses En attente / Confirmée / Terminée (rendu) / Refusée / Annulée; **Annuler** only on « En attente » or « Confirmée » |
 
 ### 4ter.5 Order rules checked by PHP (forge with DevTools / Console)
 | Forged request | Expected |
@@ -314,6 +328,17 @@ Seed situation: Sami's Semoir is at **0** (reserved by Leila), Leila's Pulvéris
 | **Tout marquer comme lu** | Badge disappears from the tab and the navbar |
 | **Supprimer les lues** → confirm | Read notifications removed, unread ones kept |
 | « Modifier l'annonce » link on a notification | Opens the edit page of that listing |
+
+### 4ter.7 Notification bell in the navbar
+| Steps | Expected |
+|---|---|
+| Log in as Sami (seed: 2 unread) and open **any** page of the site (e.g. Plantes) | A bell next to the account menu with a red **2** |
+| Click the bell | Dropdown with the 6 latest notifications (unread highlighted, coloured dot per type, « il y a 2 j »), « Voir toutes » and « Tout marquer comme lu » |
+| Click outside, or press **Échap** | The dropdown closes |
+| **Tout marquer comme lu** | You stay on the same page; the badge disappears and the dropdown says « Tout est lu » |
+| Phone width | The bell stays visible next to the **Menu** button; the dropdown takes the screen width |
+| Logged out | No bell |
+| Forge `retour=https://evil.example` or `//evil.example` or a path with `..` on `notif_action.php` | Redirected to the notifications page, never outside the site |
 
 ---
 

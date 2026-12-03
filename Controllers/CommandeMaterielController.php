@@ -14,7 +14,17 @@ require_once __DIR__ . '/NotificationMaterielController.php';
 class CommandeMaterielController
 {
     public const TYPES = ['achat' => 'Achat', 'reservation' => 'Réservation'];
-    public const STATUTS = ['confirmee' => 'Confirmée', 'en_cours' => 'En cours', 'annulee' => 'Annulée'];
+    // Reservation life cycle: en_cours (waiting for the seller) -> confirmee (accepted) -> terminee (returned),
+    // or refusee (seller) / annulee (buyer or admin). Refused, cancelled and returned give the stock back. Achat = confirmee.
+    public const STATUTS = [
+        'en_cours'  => 'En attente',
+        'confirmee' => 'Confirmée',
+        'terminee'  => 'Terminée (rendu)',
+        'refusee'   => 'Refusée',
+        'annulee'   => 'Annulée',
+    ];
+    // Reservations that still hold units of the stock
+    public const STATUTS_ACTIFS = ['en_cours', 'confirmee'];
     public const RESERVATION_MAX_JOURS = 90; // RM14
 
     // Sortable columns of the admin list: URL key => SQL expression (never user input)
@@ -144,9 +154,13 @@ class CommandeMaterielController
             $idMat = (int) $materiel['id_materiel'];
             $nom = $materiel['nom'];
             $notif = new NotificationMaterielController();
-            $verbe = $commande->getTypeCommande() === 'achat' ? 'a acheté' : 'a réservé pour le ' . date('d/m/Y', strtotime((string) $commande->getDateReservation()));
-            $notif->addNotification(new NotificationMateriel(null, $owner, $idMat, 'commande',
-                $this->nomUtilisateur($commande->getIdUser()) . ' ' . $verbe . ' ' . $commande->getQuantite() . ' × « ' . $nom . ' ».'));
+            if ($commande->getTypeCommande() === 'achat') {
+                $texte = ' a acheté ' . $commande->getQuantite() . ' × « ' . $nom . ' ».';
+            } else {
+                $texte = ' demande à réserver ' . $commande->getQuantite() . ' × « ' . $nom . ' » pour le '
+                       . date('d/m/Y', strtotime((string) $commande->getDateReservation())) . ' : acceptez ou refusez dans « Commandes reçues ».';
+            }
+            $notif->addNotification(new NotificationMateriel(null, $owner, $idMat, 'commande', $this->nomUtilisateur($commande->getIdUser()) . $texte));
             if ($nouveau === 0) {
                 $notif->addNotification(new NotificationMateriel(null, $owner, $idMat, 'rupture',
                     'Rupture de stock : « ' . $nom . ' » n\'est plus disponible (0 en stock).'));
@@ -165,15 +179,91 @@ class CommandeMaterielController
         }
     }
 
-    // RM16: a reservation can be cancelled while it is 'en_cours' and its date is not passed.
+    // RM16: the buyer can cancel a reservation waiting or accepted, while its date is not passed.
     public function peutAnnuler(array $commande): bool
     {
         return $commande['type_commande'] === 'reservation'
-            && $commande['statut'] === 'en_cours'
+            && in_array($commande['statut'], self::STATUTS_ACTIFS, true)
             && (string) $commande['date_reservation'] >= date('Y-m-d');
     }
 
-    // $idAcheteur = the buyer cancelling their own reservation; null = admin (any reservation 'en_cours').
+    // RM19: the seller answers a waiting reservation (accept only while the date is not passed)
+    public function peutAccepter(array $commande): bool
+    {
+        return $commande['type_commande'] === 'reservation' && $commande['statut'] === 'en_cours'
+            && (string) $commande['date_reservation'] >= date('Y-m-d');
+    }
+
+    public function peutRefuser(array $commande): bool
+    {
+        return $commande['type_commande'] === 'reservation' && $commande['statut'] === 'en_cours';
+    }
+
+    // RM20: an accepted reservation is marked « rendu » from its date on (the material came back)
+    public function peutTerminer(array $commande): bool
+    {
+        return $commande['type_commande'] === 'reservation' && $commande['statut'] === 'confirmee'
+            && (string) $commande['date_reservation'] <= date('Y-m-d');
+    }
+
+    // The seller ($idVendeur, owner of the material — in the SQL WHERE) answers a reservation:
+    // 'accepter' -> confirmee; 'refuser' -> refusee + stock back; 'rendu' -> terminee + stock back. The buyer is notified.
+    // Returns 'confirmee', 'refusee', 'terminee', 'introuvable' or 'impossible'.
+    public function repondreReservation(int $idCommande, int $idVendeur, string $action): string
+    {
+        $cible = ['accepter' => 'confirmee', 'refuser' => 'refusee', 'rendu' => 'terminee'][$action] ?? null;
+        if ($cible === null) {
+            return 'impossible';
+        }
+        $db = config::getConnexion();
+        $db->beginTransaction();
+        try {
+            $query = $db->prepare('SELECT c.*, m.nom AS nom_materiel FROM CommandeMateriel c
+                                   JOIN Materiel m ON m.id_materiel = c.id_materiel
+                                   WHERE c.id_commande = :id AND m.id_user = :vendeur FOR UPDATE');
+            $query->execute(['id' => $idCommande, 'vendeur' => $idVendeur]);
+            $commande = $query->fetch();
+            if (!$commande) {
+                $db->rollBack();
+                return 'introuvable';
+            }
+            $possible = ['confirmee' => $this->peutAccepter($commande), 'refusee' => $this->peutRefuser($commande),
+                         'terminee' => $this->peutTerminer($commande)][$cible];
+            if (!$possible) {
+                $db->rollBack();
+                return 'impossible';
+            }
+
+            $db->prepare('UPDATE CommandeMateriel SET statut = :statut WHERE id_commande = :id')
+               ->execute(['statut' => $cible, 'id' => $idCommande]);
+            if ($cible !== 'confirmee') {
+                // refused or returned: the units are available again
+                $db->prepare('UPDATE Materiel SET quantite = quantite + :q WHERE id_materiel = :id')
+                   ->execute(['q' => (int) $commande['quantite'], 'id' => (int) $commande['id_materiel']]);
+            }
+
+            $vendeur = $this->nomUtilisateur($idVendeur);
+            $objet = (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' »';
+            $messages = [
+                'confirmee' => ['confirmation', $vendeur . ' a accepté votre réservation de ' . $objet . ' pour le ' . date('d/m/Y', strtotime((string) $commande['date_reservation'])) . '.'],
+                'refusee'   => ['refus', $vendeur . ' a refusé votre réservation de ' . $objet . '.'],
+                'terminee'  => ['retour', $vendeur . ' a marqué comme rendu le matériel réservé : ' . $objet . '. Réservation terminée.'],
+            ];
+            (new NotificationMaterielController())->addNotification(new NotificationMateriel(
+                null, (int) $commande['id_user'], (int) $commande['id_materiel'], $messages[$cible][0], $messages[$cible][1]
+            ));
+
+            $db->commit();
+            return $cible;
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    // $idAcheteur = the buyer cancelling their own reservation; null = admin (any reservation waiting or accepted).
     // Stock restored + owner notified (+ buyer notified when the admin cancels).
     // Returns 'annulee', 'introuvable' or 'impossible'.
     public function annulerReservation(int $idCommande, ?int $idAcheteur): string
@@ -197,7 +287,7 @@ class CommandeMaterielController
                 return 'introuvable';
             }
             $possible = $idAcheteur === null
-                ? $commande['type_commande'] === 'reservation' && $commande['statut'] === 'en_cours'
+                ? $commande['type_commande'] === 'reservation' && in_array($commande['statut'], self::STATUTS_ACTIFS, true)
                 : $this->peutAnnuler($commande);
             if (!$possible) {
                 $db->rollBack();
@@ -304,9 +394,10 @@ class CommandeMaterielController
     public function getStats(?int $idVendeur = null): array
     {
         $sql = "SELECT COALESCE(SUM(c.type_commande = 'achat' AND c.statut = 'confirmee'), 0) AS achats,
-                       COALESCE(SUM(c.type_commande = 'reservation' AND c.statut = 'en_cours'), 0) AS reservations,
-                       COALESCE(SUM(c.statut = 'annulee'), 0) AS annulees,
-                       COALESCE(SUM(CASE WHEN c.statut <> 'annulee' THEN c.quantite * c.prix_unitaire END), 0) AS montant
+                       COALESCE(SUM(c.type_commande = 'reservation' AND c.statut IN ('en_cours', 'confirmee')), 0) AS reservations,
+                       COALESCE(SUM(c.type_commande = 'reservation' AND c.statut = 'en_cours'), 0) AS a_traiter,
+                       COALESCE(SUM(c.statut IN ('annulee', 'refusee')), 0) AS annulees,
+                       COALESCE(SUM(CASE WHEN c.statut NOT IN ('annulee', 'refusee') THEN c.quantite * c.prix_unitaire END), 0) AS montant
                 FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel";
         $params = [];
         if ($idVendeur !== null) {
@@ -319,6 +410,7 @@ class CommandeMaterielController
         return [
             'achats'       => (int) ($row['achats'] ?? 0),
             'reservations' => (int) ($row['reservations'] ?? 0),
+            'a_traiter'    => (int) ($row['a_traiter'] ?? 0),
             'annulees'     => (int) ($row['annulees'] ?? 0),
             'montant'      => (float) ($row['montant'] ?? 0),
         ];

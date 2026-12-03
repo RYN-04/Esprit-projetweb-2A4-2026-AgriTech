@@ -17,6 +17,9 @@ $labels = [
     'stock_bas'  => ['Stock bas', 'alert'],
     'rupture'    => ['Rupture', 'alert'],
     'annulation' => ['Annulation', 'x'],
+    'confirmation' => ['Réservation acceptée', 'check'],
+    'refus'        => ['Réservation refusée', 'x'],
+    'retour'       => ['Matériel rendu', 'back'],
 ];
 
 [$message, $erreur] = matFlash(

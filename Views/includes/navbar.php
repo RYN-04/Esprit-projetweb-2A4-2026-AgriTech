@@ -19,11 +19,31 @@ $modules = [
     'Plantes et traitements'=> ['plantes',  'plantes/plantes.php',        'Gestion des plantes et des traitements'],
 ];
 $logoBase = $basePath ?? '';
-// Pastille du module Matériel : notifications non lues de la boutique (tout utilisateur connecté, admin compris)
-$navBadges = [];
+// Cloche de notifications (tout utilisateur connecté) : nombre de non lues + 6 dernières notifications.
+// Si la table n'existe pas encore (migration non importée), la cloche reste simplement vide.
+$navUnread = 0;
+$navNotifs = [];
 if (isset($_SESSION['id_user'])) {
     require_once __DIR__ . '/../../Controllers/NotificationMaterielController.php';
-    $navBadges['materiel'] = (new NotificationMaterielController())->countUnread((int) $_SESSION['id_user']);
+    $navNotifController = new NotificationMaterielController();
+    $navUnread = $navNotifController->countUnread((int) $_SESSION['id_user']);
+    try {
+        $navNotifs = $navNotifController->listForUser((int) $_SESSION['id_user'], '', 6);
+    } catch (PDOException $e) {
+        error_log('AgriTech - cloche notifications : ' . $e->getMessage());
+    }
+}
+if (!function_exists('navTimeAgo')) {
+    // « à l'instant », « il y a 5 min », « il y a 3 h », « il y a 2 j », puis la date
+    function navTimeAgo(string $datetime): string
+    {
+        $diff = time() - strtotime($datetime);
+        if ($diff < 60) { return "à l'instant"; }
+        if ($diff < 3600) { return 'il y a ' . intdiv($diff, 60) . ' min'; }
+        if ($diff < 86400) { return 'il y a ' . intdiv($diff, 3600) . ' h'; }
+        if ($diff < 7 * 86400) { return 'il y a ' . intdiv($diff, 86400) . ' j'; }
+        return date('d/m/Y', strtotime($datetime));
+    }
 }
 // Accueil = index.php à la racine du projet. $basePath mène à Views/, donc la racine est juste au-dessus :
 // '' (Views/) -> '../index.php', 'Views/' (index.php) -> 'Views/../index.php', '../' (Views/<module>/) -> '../../index.php'
@@ -32,11 +52,50 @@ $homeHref = $logoBase . '../index.php';
 <header class="site-header">
   <div class="bar">
   <a class="brand" href="<?= $homeHref ?>"><img class="brand-logo" src="<?= $logoBase ?>assets/img/logo.png" alt="" width="36" height="36"><span>AgriTech</span></a>
+  <?php if (isset($_SESSION['id_user'])): ?>
+    <details class="notif-menu">
+      <summary aria-label="Notifications<?= $navUnread > 0 ? ' (' . $navUnread . ' non lue' . ($navUnread > 1 ? 's' : '') . ')' : '' ?>" title="Notifications">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <?php if ($navUnread > 0): ?><span class="notif-badge"><?= $navUnread > 99 ? '99+' : $navUnread ?></span><?php endif; ?>
+      </summary>
+      <div class="notif-dropdown">
+        <div class="notif-dropdown-head">
+          <strong>Notifications</strong>
+          <span><?= $navUnread > 0 ? $navUnread . ' non lue' . ($navUnread > 1 ? 's' : '') : 'Tout est lu' ?></span>
+        </div>
+        <?php if (count($navNotifs) === 0): ?>
+          <p class="notif-dropdown-empty">Aucune notification pour le moment.</p>
+        <?php else: ?>
+          <ul class="notif-dropdown-list">
+            <?php foreach ($navNotifs as $n): ?>
+              <li class="<?= htmlspecialchars($n['type'], ENT_QUOTES, 'UTF-8') ?><?= (int) $n['lu'] === 0 ? ' is-unread' : '' ?>">
+                <a href="<?= $logoBase ?>materiel/notifications.php">
+                  <span class="notif-dot" aria-hidden="true"></span>
+                  <span class="notif-text"><?= htmlspecialchars($n['message'], ENT_QUOTES, 'UTF-8') ?><small><?= htmlspecialchars(navTimeAgo($n['date_notif']), ENT_QUOTES, 'UTF-8') ?></small></span>
+                </a>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+        <div class="notif-dropdown-foot">
+          <a href="<?= $logoBase ?>materiel/notifications.php">Voir toutes</a>
+          <?php if ($navUnread > 0): ?>
+            <form method="post" action="<?= $logoBase ?>materiel/notif_action.php">
+              <?= csrfField() ?>
+              <input type="hidden" name="action" value="lire_tout">
+              <input type="hidden" name="retour" value="<?= htmlspecialchars((string) ($_SERVER['REQUEST_URI'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+              <button type="submit">Tout marquer comme lu</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      </div>
+    </details>
+  <?php endif; ?>
   <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Ouvrir le menu">Menu</button>
   <nav id="main-nav">
     <?php foreach ($modules as $label => [$key, $entry, $full]): ?>
       <?php $exists = file_exists(__DIR__ . '/../' . $entry); ?>
-      <a href="<?= $exists ? $logoBase . $entry : '#' ?>" class="<?= navActive($key, $currentPage) ?>"title="<?= $exists ? $full : $full . ' (bientôt disponible)' ?>"<?= $key === $currentPage ? ' aria-current="page"' : '' ?>><?= $label ?><?php if (!empty($navBadges[$key])): ?> <span class="nav-badge" title="<?= (int) $navBadges[$key] ?> notification(s) non lue(s)"><?= (int) $navBadges[$key] ?></span><?php endif; ?></a>
+      <a href="<?= $exists ? $logoBase . $entry : '#' ?>" class="<?= navActive($key, $currentPage) ?>"title="<?= $exists ? $full : $full . ' (bientôt disponible)' ?>"<?= $key === $currentPage ? ' aria-current="page"' : '' ?>><?= $label ?></a>
     <?php endforeach; ?>
     <span class="nav-sep" aria-hidden="true"></span>
     <?php if (isset($_SESSION['id_user'])): ?>

@@ -23,7 +23,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
-- 🚜 **Matériel agricole — shop between farmers**: each farmer publishes listings (price, stock, mode: sale / reservation / both, low-stock threshold) and buys or reserves the other farmers' equipment. An order lowers the stock in a transaction (no overselling); reservations can be cancelled (stock restored). The owner is notified of each order, of low stock and of out-of-stock (badge on the navbar). Tabs: Boutique · Mes annonces · Mes commandes · Notifications
+- 🚜 **Matériel agricole — shop between farmers**: each farmer publishes listings (price, stock, mode: sale / reservation / both, low-stock threshold) and buys or reserves the other farmers' equipment. An order lowers the stock in a transaction (no overselling); a reservation waits for the seller, who accepts or refuses it and marks the material as returned after the date (refused, cancelled and returned reservations give the stock back). The owner is notified of each order, of low stock and of out-of-stock (badge on the navbar). Tabs: Boutique · Mes annonces · Mes commandes · Notifications
 - ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
@@ -92,6 +92,7 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
    - `migration_face_id.sql` — `User.face_descriptor`
    - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
+   - `migration_reservations.sql` — reservation life cycle (statuses `refusee`, `terminee`; notifications `confirmation`, `refus`, `retour`) — import after `migration_boutique.sql`
    - `migration_boutique.sql` — shop: `Materiel.prix / quantite / mode_offre / seuil_alerte`, tables `CommandeMateriel`, `NotificationMateriel` (import after `migration_materiel.sql`)
 
 ## ⚙️ Configuration

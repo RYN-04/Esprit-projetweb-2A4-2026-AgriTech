@@ -88,13 +88,13 @@ erDiagram
         decimal prix_unitaire
         datetime date_commande
         date date_reservation "nullable"
-        enum statut "confirmee | en_cours | annulee"
+        enum statut "confirmee | en_cours | annulee | refusee | terminee"
     }
     NOTIFICATIONMATERIEL {
         int id_notification PK
         int id_user FK "recipient"
         int id_materiel FK "nullable"
-        enum type "commande | stock_bas | rupture | annulation"
+        enum type "commande | stock_bas | rupture | annulation | confirmation | refus | retour"
         varchar message
         tinyint lu
         datetime date_notif
@@ -264,7 +264,7 @@ None.
 | `prix_unitaire` | DECIMAL(10,2) | | Price copied at order time |
 | `date_commande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 | `date_reservation` | DATE NULL | | Reservation only: today to today + 90 days |
-| `statut` | ENUM('confirmee','en_cours','annulee') | | `achat` = `confirmee`; `reservation` = `en_cours`, `annulee` when cancelled (stock restored) |
+| `statut` | ENUM('confirmee','en_cours','annulee','refusee','terminee') | | `achat` = `confirmee`. `reservation` = `en_cours` (waiting for the seller), then `confirmee` (seller accepts), `refusee` (seller refuses, stock restored) or `annulee` (buyer / admin cancels, stock restored); an accepted reservation becomes `terminee` when the seller marks the material as returned (from the reservation date, stock restored) |
 
 ### NotificationMateriel
 | Column | SQL type | Key | Description |
@@ -272,7 +272,7 @@ None.
 | `id_notification` | INT UNSIGNED | PK | Identifier |
 | `id_user` | INT UNSIGNED | FK → User | Recipient (owner of the material) |
 | `id_materiel` | INT UNSIGNED NULL | FK → Materiel | Material concerned (NULL if deleted) |
-| `type` | ENUM('commande','stock_bas','rupture','annulation') | | New order, low stock, out of stock, cancelled reservation |
+| `type` | ENUM('commande','stock_bas','rupture','annulation','confirmation','refus','retour') | | New order, low stock, out of stock, cancelled reservation (to the seller); reservation accepted / refused / material returned (to the buyer) |
 | `message` | VARCHAR(255) | | Text shown to the user |
 | `lu` | TINYINT(1) | | 0 = unread (counted in the navbar badge) |
 | `date_notif` | DATETIME | | Default `CURRENT_TIMESTAMP` |

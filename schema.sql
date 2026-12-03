@@ -1,7 +1,7 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
 -- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
--- migration_photo_demande.sql, migration_materiel.sql, migration_boutique.sql). Those files are only for a database
+-- migration_photo_demande.sql, migration_materiel.sql, migration_boutique.sql, migration_reservations.sql). Those files are only for a database
 -- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
@@ -109,7 +109,7 @@ CREATE TABLE CommandeMateriel (
   prix_unitaire    DECIMAL(10,2) NOT NULL COMMENT 'price copied at order time',
   date_commande    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   date_reservation DATE         NULL COMMENT 'reservation only: date the material is booked for',
-  statut           ENUM('confirmee','en_cours','annulee') NOT NULL COMMENT 'achat = confirmee; reservation = en_cours, then annulee if cancelled',
+  statut           ENUM('confirmee','en_cours','annulee','refusee','terminee') NOT NULL COMMENT 'achat = confirmee; reservation = en_cours (waiting for the seller) -> confirmee (accepted) -> terminee (returned), or refusee / annulee',
   PRIMARY KEY (id_commande),
   KEY idx_commande_materiel (id_materiel),
   KEY idx_commande_user (id_user),
@@ -122,7 +122,7 @@ CREATE TABLE NotificationMateriel (
   id_notification INT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_user         INT UNSIGNED NOT NULL COMMENT 'recipient',
   id_materiel     INT UNSIGNED NULL,
-  type            ENUM('commande','stock_bas','rupture','annulation') NOT NULL,
+  type            ENUM('commande','stock_bas','rupture','annulation','confirmation','refus','retour') NOT NULL,
   message         VARCHAR(255) NOT NULL,
   lu              TINYINT(1)   NOT NULL DEFAULT 0,
   date_notif      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

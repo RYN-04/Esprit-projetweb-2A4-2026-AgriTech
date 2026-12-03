@@ -25,5 +25,11 @@ if ($action === 'lire') {
     $nc->deleteRead($me);
     $ok = 'supprimees';
 }
+// Retour sur la page d'origine (cloche de la navbar) : seulement un chemin interne au site, sinon la page des notifications
+$retour = matParam($_POST, 'retour');
+if ($retour !== '' && str_starts_with($retour, appBase() . '/') && !str_contains($retour, '..') && preg_match('#^/[A-Za-z0-9/_.\-]*(\?[A-Za-z0-9=&_.%\-]*)?$#', $retour)) {
+    header('Location: ' . $retour);
+    exit;
+}
 header('Location: notifications.php' . ($ok !== '' ? '?ok=' . $ok : ''));
 exit;

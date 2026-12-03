@@ -111,7 +111,9 @@ CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 Use
 | RM13 | Material *En panne* or *En réparation*, or stock 0, cannot be ordered (shown « Indisponible ») | PHP + view |
 | RM14 | Reservation date: today to today + 90 days | JS + PHP |
 | RM15 | Notifications to the owner: each order; « stock bas » when the stock goes from above to ≤ threshold; « rupture » when it reaches 0 | PHP (same transaction) |
-| RM16 | The buyer can cancel a reservation `en_cours` whose date is not passed → stock restored, owner notified. Purchases are final. Admin can cancel any reservation | PHP |
+| RM16 | The buyer can cancel a reservation `en_cours` or `confirmee` whose date is not passed → stock restored, owner notified. Purchases are final. Admin can cancel any active reservation | PHP |
+| RM19 | Reservation life cycle — the **seller** answers in « Commandes reçues »: **Accepter** (`en_cours` → `confirmee`, only while the date is not passed) or **Refuser** (`en_cours` → `refusee`, stock restored). The buyer is notified (`confirmation` / `refus`) | PHP (seller in the SQL `WHERE`, transaction) |
+| RM20 | From the reservation date on, the seller marks an accepted reservation **Rendu** (`confirmee` → `terminee`, stock restored, buyer notified `retour`). A listing with a reservation `en_cours` or `confirmee` cannot be deleted (RM17) | PHP |
 | RM17 | A material with reservations `en_cours` cannot be deleted | PHP |
 | RM18 | No add form in the Back Office: the admin moderates there and publishes from the Front Office like any user (R2). The owner of a new listing must be an active account | Views + PHP |
 

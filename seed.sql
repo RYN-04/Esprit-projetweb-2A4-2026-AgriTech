@@ -60,7 +60,7 @@ FROM (
   UNION ALL SELECT 'leila@agritech.tn', 'Irrigation',               'Pompe solaire 2 kW',         'En réparation', '2021-06-01',  2600.00,  2, 'vente',             1
   UNION ALL SELECT 'leila@agritech.tn', 'Récolte',                  'Faucheuse rotative',         'Bon état',      '2019-05-14',  4100.00,  1, 'reservation',       0
   UNION ALL SELECT 'leila@agritech.tn', 'Traitement des cultures',  'Pulvérisateur porté 400 L',  'Neuf',          '2026-01-08',  1900.00,  4, 'vente',             4
-  UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',  'Bon état',      '2021-03-15', 98000.00,  1, 'vente_reservation', 0
+  UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',  'Bon état',      '2021-03-15', 98000.00,  0, 'vente_reservation', 0
   UNION ALL SELECT 'leila@agritech.tn', 'Outils de travail du sol', 'Herse rotative 3 m',         'Usé',           '2016-10-02',  2300.00,  2, 'vente',             1
   UNION ALL SELECT 'admin@agritech.tn', 'Transport',                'Chariot de récolte',         'Bon état',      '2022-04-10',   650.00,  5, 'vente_reservation', 2
 ) AS d
@@ -70,13 +70,17 @@ JOIN CategorieMateriel c ON c.nom_categorie = d.cat;
 -- Commandes déjà passées (le stock ci-dessus en tient déjà compte) :
 --   Leila a réservé le seul semoir de Sami (stock 1 -> 0 : rupture),
 --   Sami a acheté 2 pulvérisateurs à Leila (6 -> 4 : stock bas, seuil 4),
---   Sami avait réservé la faucheuse de Leila puis a annulé (stock rendu).
+--   Sami avait réservé la faucheuse de Leila puis a annulé (stock rendu),
+--   Sami a réservé le tracteur de Leila pour hier, Leila a accepté (stock 1 -> 0) : il reste à le marquer « rendu ».
+-- Cycle d'une réservation : en_cours (en attente du vendeur) -> confirmee (acceptée) -> terminee (rendue),
+-- ou refusee (par le vendeur) / annulee (par l'acheteur ou l'admin) ; refus, annulation et retour rendent le stock.
 INSERT INTO CommandeMateriel (id_materiel, id_user, type_commande, quantite, prix_unitaire, date_commande, date_reservation, statut)
 SELECT m.id_materiel, u.id_user, d.type_commande, d.quantite, m.prix, d.date_commande, d.date_reservation, d.statut
 FROM (
   SELECT 'Semoir pneumatique 4 rangs' AS materiel, 'leila@agritech.tn' AS acheteur, 'reservation' AS type_commande, 1 AS quantite, NOW() - INTERVAL 2 DAY AS date_commande, CURDATE() + INTERVAL 7 DAY AS date_reservation, 'en_cours' AS statut
   UNION ALL SELECT 'Pulvérisateur porté 400 L', 'sami@agritech.tn', 'achat',       2, NOW() - INTERVAL 1 DAY,  NULL,                       'confirmee'
   UNION ALL SELECT 'Faucheuse rotative',        'sami@agritech.tn', 'reservation', 1, NOW() - INTERVAL 5 DAY,  CURDATE() + INTERVAL 3 DAY, 'annulee'
+  UNION ALL SELECT 'Tracteur John Deere 5075E', 'sami@agritech.tn', 'reservation', 1, NOW() - INTERVAL 6 DAY,  CURDATE() - INTERVAL 1 DAY, 'confirmee'
 ) AS d
 JOIN Materiel m ON m.nom = d.materiel
 JOIN User u ON u.email = d.acheteur;
@@ -90,8 +94,15 @@ FROM (
   UNION ALL SELECT 'Pulvérisateur porté 400 L',  'commande',   'Sami Ben Ali a acheté 2 × « Pulvérisateur porté 400 L ».', 0, NOW() - INTERVAL 1 DAY
   UNION ALL SELECT 'Pulvérisateur porté 400 L',  'stock_bas',  'Stock bas : il reste 4 « Pulvérisateur porté 400 L » (seuil d''alerte : 4).', 0, NOW() - INTERVAL 1 DAY
   UNION ALL SELECT 'Faucheuse rotative',         'annulation', 'Sami Ben Ali a annulé sa réservation de 1 × « Faucheuse rotative ». Le stock a été rendu.', 1, NOW() - INTERVAL 4 DAY
+  UNION ALL SELECT 'Tracteur John Deere 5075E',  'commande',   'Sami Ben Ali demande à réserver 1 × « Tracteur John Deere 5075E ».', 1, NOW() - INTERVAL 6 DAY
 ) AS d
 JOIN Materiel m ON m.nom = d.materiel;
+
+-- Notification de l'acheteur : Leila a accepté la réservation du tracteur
+INSERT INTO NotificationMateriel (id_user, id_materiel, type, message, lu, date_notif)
+SELECT u.id_user, m.id_materiel, 'confirmation', 'Leila Trabelsi a accepté votre réservation de 1 × « Tracteur John Deere 5075E ».', 1, NOW() - INTERVAL 5 DAY
+FROM User u JOIN Materiel m ON m.nom = 'Tracteur John Deere 5075E'
+WHERE u.email = 'sami@agritech.tn';
 
 -- ---------------------------------------------------------------
 -- Module Énergie : catégories fixes + sources (partagées si id_user NULL) + opérations

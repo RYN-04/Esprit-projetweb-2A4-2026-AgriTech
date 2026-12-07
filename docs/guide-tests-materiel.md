@@ -219,6 +219,17 @@ PHP-only checks (forge with DevTools → Edit as HTML on the `<select>`):
 
 ---
 
+### 3.8 Export PDF / Excel (admin) — Annonces, Catégories, Commandes
+| Steps | Expected |
+|---|---|
+| On each of the 3 admin pages | « EXPORTER : PDF | Excel » next to the tabs |
+| Click **PDF** with no filter | Downloads `agritech-<page>-<date>.pdf` (A4 landscape): title, « Exporté le … par … », « Filtres : aucun », the table (olive header, alternating rows), a total line, « Page 1 / 1 » |
+| Click **Excel** | Downloads `.xlsx` that opens in Excel / LibreOffice: same header lines, bold coloured header with a filter on each column, header row frozen, prices as numbers formatted `1 200,00 TND`, total line |
+| Filter first (e.g. Annonces: Stock = Rupture, sort by price ▼; Commandes: Type = Réservation; Catégories: search `pompe`), then export | The file contains exactly the filtered list, in the same order; the header line says « Filtres : stock rupture » / « tri : prix (décroissant) » |
+| Commandes export | Total = sum of the displayed orders **without** cancelled / refused ones (the file says so) |
+| Long lists | The PDF continues on several pages, header repeated, « Page x / y »; text too long for a column ends with « … » |
+| As a farmer, open `Views/admin/admin_materiel/export.php?quoi=annonces&format=pdf` | 403 page; logged out → login page; `quoi=users` → back to the listings page |
+
 ## 4. Front Office — my listings (farmer)
 
 Log in as **Sami** and open **Farmer — my listings** (tab **Mes annonces**).

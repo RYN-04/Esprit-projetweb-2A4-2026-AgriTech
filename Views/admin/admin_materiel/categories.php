@@ -69,7 +69,10 @@ $totalMateriels = array_sum(array_map(fn ($c) => (int) $c['nb_materiels'], $cate
               <a class="button" href="#ajouter" data-open-add><?= matIcon('plus') ?>Nouvelle catégorie</a>
             </div>
           </div>
-          <?php require __DIR__ . '/includes/tabs.php'; ?>
+          <div class="mat-toolbar">
+            <?php require __DIR__ . '/includes/tabs.php'; ?>
+            <?php $exportQuoi = 'categories'; require __DIR__ . '/includes/export_buttons.php'; ?>
+          </div>
 
           <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
           <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>

@@ -47,7 +47,10 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
               <p>Achats et réservations passés entre agriculteurs. Une réservation en cours peut être annulée : le stock est rendu au vendeur.</p>
             </div>
           </div>
-          <?php require __DIR__ . '/includes/tabs.php'; ?>
+          <div class="mat-toolbar">
+            <?php require __DIR__ . '/includes/tabs.php'; ?>
+            <?php $exportQuoi = 'commandes'; require __DIR__ . '/includes/export_buttons.php'; ?>
+          </div>
 
           <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
           <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>

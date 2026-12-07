@@ -165,6 +165,8 @@ function matIcon(string $name): string
         'list'   => '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
         'check'  => '<path d="M20 6 9 17l-5-5"/>',
         'x'      => '<path d="M18 6 6 18M6 6l12 12"/>',
+        'pdf'    => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M9 13h6M9 17h4"/>',
+        'sheet'  => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
     ];
     return '<svg class="mat-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
          . ($paths[$name] ?? '') . '</svg>';

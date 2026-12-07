@@ -47,7 +47,10 @@ $commandes = (new CommandeMaterielController())->getStats();
               <p>Les annonces de tous les utilisateurs : vous pouvez les modifier ou les supprimer ici. Pour publier, acheter ou réserver, passez par le site (« Mes annonces » / « Boutique »).</p>
             </div>
           </div>
-          <?php require __DIR__ . '/includes/tabs.php'; ?>
+          <div class="mat-toolbar">
+            <?php require __DIR__ . '/includes/tabs.php'; ?>
+            <?php $exportQuoi = 'annonces'; require __DIR__ . '/includes/export_buttons.php'; ?>
+          </div>
 
           <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
           <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>

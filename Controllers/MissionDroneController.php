@@ -111,10 +111,12 @@ class MissionDroneController
             'user' => $m->getIdUser(), 'drone' => $m->getIdDrone(), 'date' => $m->getDateMission(),
             'zone' => $m->getZone(), 'statut' => $m->getStatut(),
         ]);
+        $this->syncDroneEtat($m->getIdDrone());
     }
 
     public function updateMission(MissionDrone $m, int $id): void
     {
+        $ancien = $this->getMissionById($id);
         $query = config::getConnexion()->prepare(
             'UPDATE MissionDrone SET id_user = :user, id_drone = :drone, date_mission = :date,
                     zone = :zone, statut = :statut WHERE id_mission = :id'
@@ -123,12 +125,33 @@ class MissionDroneController
             'user' => $m->getIdUser(), 'drone' => $m->getIdDrone(), 'date' => $m->getDateMission(),
             'zone' => $m->getZone(), 'statut' => $m->getStatut(), 'id' => $id,
         ]);
+        $this->syncDroneEtat($m->getIdDrone());
+        if ($ancien !== null && (int) $ancien['id_drone'] !== $m->getIdDrone()) {
+            $this->syncDroneEtat((int) $ancien['id_drone']); // la mission a changé de drone
+        }
     }
 
     public function deleteMission(int $id): void
     {
+        $ancien = $this->getMissionById($id);
         $query = config::getConnexion()->prepare('DELETE FROM MissionDrone WHERE id_mission = :id');
         $query->execute(['id' => $id]);
+        if ($ancien !== null) {
+            $this->syncDroneEtat((int) $ancien['id_drone']);
+        }
+    }
+
+    // Synchronise l'état du drone avec ses missions : "En mission" s'il a une mission "En cours",
+    // sinon "Disponible". Un drone "En maintenance" / "Hors service" n'est jamais modifié.
+    public function syncDroneEtat(int $idDrone): void
+    {
+        $pdo = config::getConnexion();
+        $q = $pdo->prepare("SELECT COUNT(*) FROM MissionDrone WHERE id_drone = :id AND statut = 'En cours'");
+        $q->execute(['id' => $idDrone]);
+        $etat = ((int) $q->fetchColumn() > 0) ? 'En mission' : 'Disponible';
+
+        $u = $pdo->prepare("UPDATE Drone SET etat = :etat WHERE id_drone = :id AND etat IN ('Disponible', 'En mission')");
+        $u->execute(['etat' => $etat, 'id' => $idDrone]);
     }
 
     // Pour les listes déroulantes du formulaire

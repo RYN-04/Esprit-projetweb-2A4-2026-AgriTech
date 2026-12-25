@@ -21,6 +21,14 @@ Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](g
 - [x] ✅ Annuler une réservation en cours → stock rendu, vendeur et acheteur notifiés.
 - [x] ✅ Recherche (matériel, acheteur ou vendeur), filtres type / statut, tri par montant, paramètres forgés ignorés.
 
+## Admin — export PDF / Excel (`export.php`) — 07/12/2026
+- [x] ✅ 6 exports (annonces, catégories, commandes × PDF, Excel) téléchargés avec le bon type et un nom de fichier daté.
+- [x] ✅ PDF relus par un lecteur PDF (pymupdf) : accents corrects, filtres et tri dans l'en-tête, total ; 90 lignes → 4 pages, en-tête répété, « Page x / 4 ».
+- [x] ✅ Excel : archive et XML valides, prix en nombres, filtre automatique sur l'en-tête.
+- [x] ✅ Les boutons transmettent les filtres et le tri de la page (et pas `ok=` / `erreur=`).
+- [x] ✅ Agriculteur → 403, visiteur → connexion, type inconnu → retour à la liste.
+- [ ] Ouverture des `.xlsx` dans Microsoft Excel lui-même (pas installé sur la machine de test : vérifié par la structure du fichier).
+
 ## Agriculteur — mes annonces (`Views/materiel/mes_materiels.php`)
 - [x] ✅ Plus de bouton jaune « Ajouter » ; ajout dans le panneau « Mettre du matériel en vente ».
 - [x] ✅ JS puis PHP : prix `0` / `12,345` / vide, stock `2.5` / `10000`, mode vide, seuil `-1` / `1000` refusés ; `1 250,50` accepté.

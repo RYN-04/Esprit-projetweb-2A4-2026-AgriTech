@@ -32,7 +32,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Back Office (administrator — olive, sage & beige theme)
 - 📊 Dashboard
 - 👥 **Complete user management**: CRUD, roles, search/filter, access control
-- **Matériel**: equipment categories CRUD (a used category cannot be deleted), moderation of all listings (search, filters, sort, edit, delete — no add form in the Back Office; an admin publishes, buys and reserves from the Front Office like a farmer), all orders (filters, cancel a running reservation) and shop figures
+- **Matériel**: equipment categories CRUD (a used category cannot be deleted), moderation of all listings (search, filters, sort, edit, delete — no add form in the Back Office; an admin publishes, buys and reserves from the Front Office like a farmer), all orders (filters, cancel a running reservation) and shop figures; **export of the listings, categories and orders to PDF and Excel (.xlsx)** with the current filters and sort
 - Module administration: drones, matériel, énergie (shared energy sources; categories are fixed: Durable / Non durable), forum (moderation), plantes
 
 ### Cross-cutting

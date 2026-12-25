@@ -349,3 +349,15 @@ table.mat-table small { color: var(--muted); font-size: .8rem; }
 .mat-actions.with-labels { flex-wrap: wrap; }
 .mat-actions.with-labels a span, .mat-actions.with-labels button span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .mat-actions.with-labels a, .mat-actions.with-labels button { width: auto; padding: 7px 14px; }
+
+/* barre onglets + export (pages admin) */
+.mat-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+.mat-toolbar .mat-tabs { margin-bottom: 0; }
+.mat-export { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mat-export-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.mat-export .button { gap: 6px; padding: 8px 16px; font-size: .88rem; }
+.mat-export .button .mat-icon { width: 16px; height: 16px; }
+@container mat (max-width: 640px) {
+  .mat-export { width: 100%; }
+  .mat-export .button { flex: 1; }
+}

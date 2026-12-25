@@ -1,6 +1,6 @@
 # AgriTech — Database diagram
 
-Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 15 tables, InnoDB, `utf8mb4`, all primary keys `INT UNSIGNED AUTO_INCREMENT`.
+Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 16 tables, InnoDB, `utf8mb4`, primary keys `INT UNSIGNED AUTO_INCREMENT` (except `Limite_Energie`, whose key is `id_user`).
 
 ![AgriTech database diagram](images/database.png)
 
@@ -20,6 +20,7 @@ erDiagram
     USER ||--o{ NOTIFICATIONMATERIEL : "is notified"
     MATERIEL |o--o{ NOTIFICATIONMATERIEL : "concerns"
     USER ||--o{ PRODUCTION_CONSOMMATION : "records"
+    USER ||--o| LIMITE_ENERGIE : "sets a monthly limit"
     ENERGIE ||--o{ PRODUCTION_CONSOMMATION : "concerns"
     CATEGORIE_ENERGIE ||--o{ ENERGIE : "groups"
     USER |o--o{ ENERGIE : "creates (private source)"
@@ -40,6 +41,7 @@ erDiagram
         enum statut "actif | inactif"
         varchar photo "nullable, file name"
         text face_descriptor "nullable, 128 numbers (JSON)"
+        tinyint archive "1 = hidden, always inactif"
     }
     DEMANDEFERMETURE {
         int id_demande PK
@@ -78,6 +80,8 @@ erDiagram
         int quantite "shop stock"
         enum mode_offre "vente | reservation | vente_reservation"
         int seuil_alerte "low-stock threshold"
+        char code_qr UK "nullable, secret code of the QR code"
+        tinyint archive "1 = hidden from the shop"
     }
     COMMANDEMATERIEL {
         int id_commande PK
@@ -89,6 +93,7 @@ erDiagram
         datetime date_commande
         date date_reservation "nullable"
         enum statut "confirmee | en_cours | annulee | refusee | terminee"
+        char code_qr UK "nullable, secret code of the contract QR code"
     }
     NOTIFICATIONMATERIEL {
         int id_notification PK
@@ -117,6 +122,10 @@ erDiagram
         enum type_operation "Production | Consommation"
         decimal quantite "kWh, > 0"
         date date_operation
+    }
+    LIMITE_ENERGIE {
+        int id_user PK, FK
+        decimal limite "kWh of consumption per month"
     }
     PUBLICATION {
         int id_publication PK
@@ -204,6 +213,7 @@ None.
 | `statut` | ENUM('actif','inactif') | | Default `actif`; `inactif` = cannot log in |
 | `photo` | VARCHAR(255) NULL | | Profile picture file name (`Views/uploads/avatars/`), NULL = none |
 | `face_descriptor` | TEXT NULL | | Face ID: JSON array of 128 numbers (no image stored), NULL = not enrolled |
+| `archive` | TINYINT(1) | | Default 0; 1 = archived by the admin: hidden from the users list, always `inactif` |
 
 ### DemandeFermeture
 | Column | SQL type | Key | Description |
@@ -252,6 +262,8 @@ None.
 | `quantite` | INT UNSIGNED | | Shop: stock (0–9 999), lowered by each purchase / reservation |
 | `mode_offre` | ENUM('vente','reservation','vente_reservation') | | Shop: buy only, reserve only, or both |
 | `seuil_alerte` | INT UNSIGNED | | Shop: owner notified when the stock goes ≤ this value (default 2) |
+| `code_qr` | CHAR(16) ascii | UK, NULL | Random secret code of the QR code, created on first use |
+| `archive` | TINYINT(1) | | Default 0; 1 = archived: hidden from the shop, contracts still valid |
 
 ### CommandeMateriel
 | Column | SQL type | Key | Description |
@@ -265,6 +277,7 @@ None.
 | `date_commande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 | `date_reservation` | DATE NULL | | Reservation only: today to today + 90 days |
 | `statut` | ENUM('confirmee','en_cours','annulee','refusee','terminee') | | `achat` = `confirmee`. `reservation` = `en_cours` (waiting for the seller), then `confirmee` (seller accepts), `refusee` (seller refuses, stock restored) or `annulee` (buyer / admin cancels, stock restored); an accepted reservation becomes `terminee` when the seller marks the material as returned (from the reservation date, stock restored) |
+| `code_qr` | CHAR(16) ascii | UK, NULL | Random secret code of the contract QR code, created on first use |
 
 ### NotificationMateriel
 | Column | SQL type | Key | Description |
@@ -301,6 +314,12 @@ None.
 | `type_operation` | ENUM('Production','Consommation') | | Operation type |
 | `quantite` | DECIMAL(10,2) | | Quantity in kWh (must be > 0) |
 | `date_operation` | DATE | | Operation date |
+
+### Limite_Energie
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_user` | INT UNSIGNED | PK, FK → User | Farmer (one limit per user) |
+| `limite` | DECIMAL(10,2) | | Monthly consumption limit in kWh |
 
 ### Publication
 | Column | SQL type | Key | Description |

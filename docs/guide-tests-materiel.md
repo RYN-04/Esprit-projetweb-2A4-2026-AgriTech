@@ -1,7 +1,7 @@
 # How to test the Matériel module manually
 
 Step-by-step guide for every feature of the Matériel module (`CategorieMateriel` ⟶ `Materiel` ⟶ `CommandeMateriel`, + `NotificationMateriel`): the equipment **shop** between farmers.
-Each test gives the **steps** and the **expected result**. The short checklist version is in [`tests-materiel.md`](tests-materiel.md); the business rules are explained in [`../ROADMAP.md`](../ROADMAP.md) (RM1–RM8 §2, shop RM9–RM18 §7).
+Each test gives the **steps** and the **expected result**. The short checklist version is in [`tests-materiel.md`](tests-materiel.md); the business rules are explained in [`../ROADMAP.md`](../ROADMAP.md) (RM1–RM8 §2, shop RM9–RM26 §7).
 
 > Reset the demo data before a test session: `C:\xampp\mysql\bin\mysql -u root -e "source schema.sql"` then `... -e "source seed.sql"` (see README). The seed already contains orders and notifications.
 
@@ -12,14 +12,14 @@ Each test gives the **steps** and the **expected result**. The short checklist v
 ### 0.1 Database
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
 2. Fresh database: in phpMyAdmin → **Import** → `schema.sql`, then `seed.sql`.
-   Existing database: import only `migration_materiel.sql` then `migration_boutique.sql` (and any other `migration_*.sql` you have not imported yet).
-3. Check in phpMyAdmin: `Materiel` has `date_acquisition`, `prix`, `quantite`, `mode_offre`, `seuil_alerte`; tables `CommandeMateriel` and `NotificationMateriel` exist.
+   Existing database: import only `migration_materiel.sql` then `migration_boutique.sql`, `migration_reservations.sql` and `migration_qr_contrats.sql` (and any other `migration_*.sql` you have not imported yet).
+3. Check in phpMyAdmin: `Materiel` has `date_acquisition`, `prix`, `quantite`, `mode_offre`, `seuil_alerte`, `code_qr`, `archive`; tables `CommandeMateriel` and `NotificationMateriel` exist.
 
 ### 0.2 Accounts
 | Account | How to get it |
 |---|---|
 | **Admin** | `admin@agritech.tn` / `Admin1234` (from `seed.sql`) |
-| **Farmer A** and **Farmer B** | `sami@agritech.tn` and `leila@agritech.tn` / `Farmer1234` (from `seed.sql`, already have equipment). `karim@agritech.tn` is an **inactive** farmer (login refused). Other accounts: admin → **Utilisateurs** → **+ Ajouter un utilisateur** (sign-up via `register.php` needs a webcam for Face ID). |
+| **Farmer A** and **Farmer B** | `sami@agritech.tn` and `leila@agritech.tn` / `Farmer1234` (from `seed.sql`, already have equipment). `karim@agritech.tn` is an **inactive** farmer and `nadia@agritech.tn` an **archived** one (login refused for both). Other accounts: admin → **Utilisateurs** → **+ Ajouter un utilisateur** (sign-up via `register.php` needs a webcam for Face ID). |
 
 Tip: use a normal window for the admin and a **private window** for the farmer, so both sessions stay open at the same time.
 
@@ -38,6 +38,7 @@ Tip: use a normal window for the admin and a **private window** for the farmer, 
 | Farmer — my listings | http://localhost/web/AgriTech/Views/materiel/mes_materiels.php |
 | Farmer — my orders | http://localhost/web/AgriTech/Views/materiel/commandes.php |
 | Farmer — notifications | http://localhost/web/AgriTech/Views/materiel/notifications.php |
+| Verify a QR code | http://localhost/web/AgriTech/Views/materiel/verifier.php |
 
 ---
 
@@ -47,8 +48,8 @@ Tip: use a normal window for the admin and a **private window** for the farmer, 
 |---|---|---|
 | 1.1 | As admin, open the dashboard and click **Gestion du matériel agricole** in the sidebar | Admin listings page opens inside the Back Office layout (sidebar, top bar, olive theme). The sidebar entry is highlighted |
 | 1.2 | Click the **Annonces** / **Commandes** / **Catégories** tabs | Switch between the three admin pages |
-| 1.3 | Click **Mes annonces** / **Voir la boutique** in the top bar | Opens the Front Office: the admin has the same 4 tabs as a farmer (Boutique · Mes annonces · Mes commandes · Notifications) |
-| 1.4 | As farmer, click **Matériel agricole** in the top navbar | The shop opens with the green & gold theme and the tabs **Boutique · Mes annonces · Mes commandes · Notifications** |
+| 1.3 | Click **Mes annonces** / **Voir la boutique** in the top bar | Opens the Front Office: the admin has the same 5 tabs as a farmer (Boutique · Mes annonces · Mes commandes · Vérifier un QR code · Notifications) |
+| 1.4 | As farmer, click **Matériel agricole** in the top navbar | The shop opens with the green & gold theme and the tabs **Boutique · Mes annonces · Mes commandes · Vérifier un QR code · Notifications** |
 | 1.5 | As farmer with unread notifications | A red number on the navbar link « Matériel agricole » and on the **Notifications** tab |
 
 ---
@@ -202,10 +203,11 @@ PHP-only checks (forge with DevTools → Edit as HTML on the `<select>`):
 | Change the price to `2 150,75` and the stock to `5` → **Enregistrer** | « Annonce modifiée. », the table shows `2 150,75 TND` and « 5 en stock » |
 | Same validation rules as 3.4 | Same messages |
 
-### 3.6 Delete — RM17
+### 3.6 Delete — RM17, RM25
 | Steps | Expected |
 |---|---|
-| **Supprimer** on a listing without running reservation → popup → **Supprimer** | « Annonce supprimée. » (its old orders disappear with it) |
+| **Supprimer** on a listing without running reservation or contract → popup → **Supprimer** | « Annonce supprimée. » (its cancelled / refused orders disappear with it) |
+| A listing with a contract (e.g. « Pulvérisateur porté 400 L ») | **Archiver** replaces **Supprimer** — see §4quater.4 |
 | **Supprimer** on « Semoir pneumatique 4 rangs » (reserved by Leila in the seed) | « Impossible de supprimer ce matériel : des réservations sont en cours… », nothing deleted |
 
 ### 3.7 Orders (admin) — Commandes tab
@@ -287,7 +289,7 @@ Seed situation: Sami's Semoir is at **0** (reserved by Leila), Leila's Pulvéris
 |---|---|
 | **Acheter** on « Pulvérisateur porté 400 L » | Order page: summary (price, seller, stock « 4 en stock · bas », mode), only the **Acheter** choice, quantity max 4, no date field, total `1 900,00 TND` |
 | Type quantity `4` | The total becomes `7 600,00 TND` live |
-| **Confirmer** | « Achat confirmé. Le vendeur a été prévenu. » in **Mes commandes**; the Pulvérisateur shows « Rupture » in the shop |
+| **Confirmer** | « Achat confirmé. Le vendeur a été prévenu. Votre contrat PDF est disponible… » in **Mes commandes**; the Pulvérisateur shows « Rupture » in the shop |
 | Log in as **Leila** → **Notifications** | « Commande · Sami Ben Ali a acheté 4 × « Pulvérisateur porté 400 L ». » and « Rupture · … n'est plus disponible (0 en stock) »; red badge on the navbar and the tab |
 | As Leila → **Mes commandes** → **Commandes reçues** | The sale with Sami as buyer; counters Ventes / Montant updated |
 
@@ -350,6 +352,50 @@ Seed: Leila reserved Sami's Semoir (in 7 days, « En attente »); Sami's reserva
 | Phone width | The bell stays visible next to the **Menu** button; the dropdown takes the screen width |
 | Logged out | No bell |
 | Forge `retour=https://evil.example` or `//evil.example` or a path with `..` on `notif_action.php` | Redirected to the notifications page, never outside the site |
+
+---
+
+## 4quater. QR codes, contracts and archiving — RM21 to RM26
+
+Seed situation: 5 contracts (Sami bought from Leila ×2 and from Nadia; Sami's accepted reservation of Leila's tractor; Leila's returned reservation of Sami's Remorque). Leila's « Motoculteur 7 CV » is **archived** and so is Nadia's **account**.
+
+### 4quater.1 QR code of a listing — RM21, RM22
+| Steps | Expected |
+|---|---|
+| As **Sami**, click **QR code** on a card of the shop | Page with the QR code, its code (`XXXX-XXXX-XXXX-XXXX`) and the details it contains; **no** « Télécharger l'image » button. The QR code is also on the order page |
+| As **Leila** → **Mes annonces** → **QR code** → **Télécharger l'image** | A PNG file is downloaded; a phone reads the details |
+| As **admin** → **Annonces** → **QR code** → **Télécharger l'image** | Same PNG |
+| As Sami, open `qr_export.php?id=` with the id of one of Leila's listings | 403 page |
+
+### 4quater.2 PDF contract — RM23
+| Steps | Expected |
+|---|---|
+| As Sami → **Mes commandes** → **Contrat** on a purchase | One-page PDF: seller, buyer, material, quantity, price, total, conditions, QR code and its code |
+| As Leila → **Commandes reçues**, and as admin → **Commandes** | Same **Contrat** button |
+| A reservation « En attente », « Refusée » or « Annulée » | No **Contrat** button; `contrat.php?id=…` typed by hand shows « Pas de contrat pour cette commande… » |
+| The seller accepts the reservation | The **Contrat** button appears for both |
+| Open the contract of two other people | « Commande introuvable. » |
+
+### 4quater.3 Verify a QR code — RM24
+| Steps | Expected |
+|---|---|
+| **Vérifier un QR code** → **Choisir une image** → the PNG, a photo or a screenshot of a contract | Green « Matériel valide » / « Contrat valide » with the official details |
+| **Scanner avec la caméra** (on `localhost` or HTTPS only) | Same result; if the camera is refused, a clear message |
+| Type the code written under the QR code | Same result |
+| A picture without a QR code / an empty form | « Aucun QR code trouvé… » / « Scannez un QR code, choisissez une image ou saisissez un code. » |
+| A QR code from another site, or an unknown code | Red « QR code non reconnu » / « QR code non valide » |
+| A QR code made with the text of a real contract but another amount | Red « Contrat falsifié », with both values |
+| Change the price of a listing, then verify its old QR code | Orange « informations différentes », with both values |
+| Cancel an accepted reservation, then verify its contract | « Contrat non valable » |
+
+### 4quater.4 Archive instead of delete — RM25, RM26
+| Steps | Expected |
+|---|---|
+| As Leila → **Mes annonces**: « Pulvérisateur porté 400 L » → **Archiver** → confirm | « Annonce archivée… »; it leaves the list, the counters and the shop; Sami's contract is still valid; its own QR code says « Matériel retiré » |
+| **Afficher** = Archivées → **Filtrer** | The Pulvérisateur and the Motoculteur, with **QR code** and **Restaurer** only |
+| **Restaurer** | « Annonce restaurée… »; back in the shop. Refused if an active listing has the same name in the same category |
+| As admin → **Utilisateurs**: Leila → **Archiver** → confirm | « Compte archivé… »; Leila is logged out and cannot log in, her listings leave the shop, her contracts are still valid |
+| Status filter = **Archivé** → **Restaurer**, then **Activer** | The account is restored but still disabled until **Activer** is clicked; then Leila can log in |
 
 ---
 
@@ -423,4 +469,4 @@ Use the browser's device mode: `F12` → device icon (`Ctrl+Shift+M`), then pick
 |---|---|
 | After the tests, run `SELECT m.nom, c.nom_categorie, u.email FROM Materiel m JOIN CategorieMateriel c USING (id_categorie) JOIN User u USING (id_user);` | Every item has its category and its owner, matching what the pages showed |
 | Try `DELETE FROM CategorieMateriel WHERE nom_categorie = 'Tracteurs';` while a tractor exists | MySQL refuses it (foreign key `RESTRICT`) |
-| Delete Farmer B from **Utilisateurs** | B's equipment is deleted too (`ON DELETE CASCADE`) |
+| Create a farmer with one listing and no order, then delete that farmer from **Utilisateurs** | The listing is deleted too (`ON DELETE CASCADE`). A user with a contract cannot be deleted (RM25) |

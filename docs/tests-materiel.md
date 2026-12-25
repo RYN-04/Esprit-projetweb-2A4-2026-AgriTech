@@ -67,3 +67,16 @@ Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](g
 - [x] ✅ Agriculteur sur les pages admin → 403.
 - [x] ✅ POST sans jeton CSRF → refusé ; suppressions / annulations en GET → rien ne change.
 - [x] ✅ `?tri=x;drop&sens=zz&etat[]=1&id_categorie=abc`, `quantite[]=1` → pas d'erreur affichée, valeurs ignorées (listes blanches, requêtes préparées).
+
+## QR codes et contrats (`qr.php`, `contrat.php`, `verifier.php`)
+Avant : importer `migration_qr_contrats.sql` si la base est déjà installée. `seed.sql` contient déjà 5 contrats, une annonce archivée (« Motoculteur 7 CV », Leila) et un compte archivé (Nadia).
+- [x] ✅ QR code visible par un client (boutique, page de commande) et par le vendeur ; bouton « Télécharger l'image » seulement pour le vendeur et l'admin (accès direct refusé aux autres).
+- [x] ✅ Achat → bouton « Contrat » pour l'acheteur, le vendeur et l'admin ; un autre utilisateur est refusé.
+- [x] ✅ Réservation en attente ou refusée → pas de contrat ; acceptée → contrat ; annulée ensuite → « Contrat non valable ».
+- [x] ✅ Image ou photo inclinée du QR code → « Matériel valide » / « Contrat valide » ; image sans QR code → message d'erreur.
+- [x] ✅ Montant, quantité, type ou date modifiés, ligne ajoutée → « Contrat falsifié » ; code inconnu ou QR code d'un autre site → faux.
+- [x] ✅ Annonce modifiée après l'impression du QR code → « informations différentes », avec les deux valeurs.
+- [x] ✅ Suppression d'une annonce qui a un contrat → refusée (vendeur et admin), le contrat reste valide ; le bouton « Archiver » remplace « Supprimer ».
+- [x] ✅ Suppression d'un utilisateur qui a un contrat (acheteur ou vendeur) → refusée ; « Archiver » → connexion impossible, annonces cachées, contrat toujours valide ; « Restaurer » puis « Activer » → tout revient.
+- [x] ✅ Annonce archivée → absente de la boutique, commande impossible, visible avec « Afficher : Archivées » ; « Restaurer » → de retour dans la boutique.
+- [ ] Scan avec une vraie caméra (testé seulement avec une vidéo simulée). La caméra demande `localhost` ou HTTPS.

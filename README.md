@@ -137,6 +137,8 @@ Created by `schema.sql` (local test values only; passwords are stored hashed wit
 | Farmer (inactive) | `karim@agritech.tn` | `Farmer1234` | Status `inactif`: login is refused; has a pending account-closing request (dashboard notification) |
 | Farmer (archived) | `nadia@agritech.tn` | `Farmer1234` | Archived account: login is refused; listed with the « Archivé » filter; her sale to Sami still has a valid contract |
 
+Every module has sample data: 5 drones and 7 missions (« AgriScan 5 » has none, so it can be deleted), 6 forum posts with 7 comments (2 posts unanswered), plants and treatments, and energy records for the current month (Sami at 85 % of his monthly limit, Leila over hers).
+
 ### Reset the database
 
 Deletes **all** data, then rebuilds the tables and the demo data above. Run from the project folder (works in PowerShell and cmd):

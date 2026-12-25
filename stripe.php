@@ -6,6 +6,6 @@
 //   - JAMAIS une clé réelle (sk_live_...) : l'application la refuse, mais elle serait déjà publiée.
 // La clé : https://dashboard.stripe.com/test/apikeys -> « Secret key ». Guide : docs/stripe.md
 return [
-    'secret_key'     => 'sk_test_51PEeCARoAQP6LgSx8iqYRkstdYVR0oiDnqncGFJ39fCn3MS5FIVgCy7mbu9jShaWxDc3vjZzUR68357GWQzojA1c00jNNJexqa',  // coller la clé sk_test_... entre les guillemets
+    'secret_key'     => 'sk_test_51UqS2pAnAQpG5EIHEuQx6OZhgjEBu0ihdu9GHDbm4n25OizEiEeBIes5fjacheJlukafP6BW7Ymj17kTxdYUX51300EoBUH6x7',  // coller la clé sk_test_... entre les guillemets
     'webhook_secret' => '',  // laisser vide (facultatif, voir docs/stripe.md)
 ];

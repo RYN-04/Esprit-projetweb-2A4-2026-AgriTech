@@ -4,6 +4,7 @@
    à cause du menu latéral. Les tableaux deviennent des cartes sur petit écran. */
 
 .mat-main { padding-top: 36px; padding-bottom: 72px; flex: 1; }
+.container.mat-main { max-width: 1320px; } /* même largeur que la barre de navigation */
 .mat-main, .mat-admin { container-type: inline-size; container-name: mat; }
 .mat-icon { flex-shrink: 0; }
 .mat-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -62,6 +63,14 @@ a.mat-stat:hover { border-color: var(--primary); transform: translateY(-2px); }
   .mat-layout { grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); }
   .mat-add { position: sticky; top: 24px; }
   .mat-main .mat-add { top: 100px; } /* sous la barre de navigation du site */
+}
+/* « Mes annonces » : formulaire à côté de la liste seulement si le tableau tient en entier, sinon au-dessus */
+@container mat (min-width: 1000px) and (max-width: 1239px) {
+  .mat-main .mat-layout { grid-template-columns: minmax(0, 1fr); }
+  .mat-main .mat-add { position: static; }
+}
+@container mat (min-width: 1240px) {
+  .mat-main .mat-layout { grid-template-columns: 320px minmax(0, 1fr); }
 }
 
 /* ---------- cartes / formulaires ---------- */
@@ -157,6 +166,15 @@ table.mat-table small { color: var(--muted); font-size: .8rem; }
 @container mat (min-width: 641px) and (max-width: 1180px) {
   .mat-actions a span, .mat-actions button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .mat-actions a, .mat-actions button { padding: 0; width: 36px; justify-content: center; }
+}
+
+/* « Mes annonces » : colonnes serrées et icônes seules, pour voir tout le tableau sans défiler */
+@container mat (min-width: 641px) {
+  .mat-main .mat-layout .mat-table th, .mat-main .mat-layout .mat-table td { padding-left: 10px; padding-right: 10px; }
+  .mat-main .mat-layout .mat-table th:first-child, .mat-main .mat-layout .mat-table td:first-child { padding-left: 16px; }
+  .mat-main .mat-layout .mat-table .mat-actions { gap: 6px; }
+  .mat-main .mat-layout .mat-table .mat-actions a, .mat-main .mat-layout .mat-table .mat-actions button { padding: 0; width: 36px; justify-content: center; }
+  .mat-main .mat-layout .mat-table .mat-actions span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 /* ---------- liste déroulante personnalisée avec recherche (materiel.js, select[data-searchable]) ---------- */

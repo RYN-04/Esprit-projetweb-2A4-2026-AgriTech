@@ -165,7 +165,7 @@ Required for every module (see [`RULES.md`](RULES.md) §4):
 - **Tasks** tracked in the repository's **GitHub Project Board**.
 - **Branches**: `main` (stable) ← `develop` ← `feature/<module>`.
 - **Commits**: format `type(scope): description` (e.g. `feat(users): add CRUD`).
-- Integration through **Pull Requests** reviewed by another member, then merged.
+- Integration through **Pull Requests** reviewed by another member, then merged. Step by step, with conflicts: [`docs/guide-merge.md`](docs/guide-merge.md).
 - Final validation on **a single machine** per group.
 
 ## 👥 Team

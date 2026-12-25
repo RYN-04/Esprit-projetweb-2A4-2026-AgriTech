@@ -11,6 +11,7 @@
 --   Agriculteur  sami@agritech.tn    / Farmer1234
 --   Agriculteur  leila@agritech.tn   / Farmer1234
 --   Agriculteur  karim@agritech.tn   / Farmer1234   (compte INACTIF : connexion refusée)
+--   Agriculteur  nadia@agritech.tn   / Farmer1234   (compte ARCHIVÉ : connexion refusée, filtre « Archivé » de la liste des utilisateurs)
 --
 -- Seules les tables des modules déjà codés reçoivent des données (utilisateurs, matériel, énergie, plantes).
 -- Drones et forum : chaque responsable ajoute ses propres lignes de test ici.
@@ -25,6 +26,10 @@ INSERT INTO User (nom, prenom, email, password, role, statut) VALUES
   ('Ben Ali',  'Sami',  'sami@agritech.tn',  '$2y$10$esi37NA.ka5CsQYQ.JvLB.Whts3KiYbSN79Q6xTohwNT9byb4FPl6', 'agriculteur', 'actif'),
   ('Trabelsi', 'Leila', 'leila@agritech.tn', '$2y$10$esi37NA.ka5CsQYQ.JvLB.Whts3KiYbSN79Q6xTohwNT9byb4FPl6', 'agriculteur', 'actif'),
   ('Jlassi',   'Karim', 'karim@agritech.tn', '$2y$10$esi37NA.ka5CsQYQ.JvLB.Whts3KiYbSN79Q6xTohwNT9byb4FPl6', 'agriculteur', 'inactif');
+
+-- Compte archivé : il a un contrat (voir plus bas), donc l'admin peut l'archiver mais pas le supprimer
+INSERT INTO User (nom, prenom, email, password, role, statut, archive) VALUES
+  ('Gharbi',   'Nadia', 'nadia@agritech.tn', '$2y$10$esi37NA.ka5CsQYQ.JvLB.Whts3KiYbSN79Q6xTohwNT9byb4FPl6', 'agriculteur', 'inactif', 1);
 
 -- Une demande de fermeture de compte en attente (notification sur le tableau de bord admin)
 INSERT INTO DemandeFermeture (id_user, description, date_demande, statut) VALUES
@@ -63,6 +68,8 @@ FROM (
   UNION ALL SELECT 'leila@agritech.tn', 'Tracteurs',                'Tracteur John Deere 5075E',  'Bon état',      '2021-03-15', 98000.00,  0, 'vente_reservation', 0
   UNION ALL SELECT 'leila@agritech.tn', 'Outils de travail du sol', 'Herse rotative 3 m',         'Usé',           '2016-10-02',  2300.00,  2, 'vente',             1
   UNION ALL SELECT 'admin@agritech.tn', 'Transport',                'Chariot de récolte',         'Bon état',      '2022-04-10',   650.00,  5, 'vente_reservation', 2
+  UNION ALL SELECT 'leila@agritech.tn', 'Outils de travail du sol', 'Motoculteur 7 CV',           'Usé',           '2017-03-22',  1450.00,  1, 'vente',             0
+  UNION ALL SELECT 'nadia@agritech.tn', 'Traitement des cultures',  'Épandeur d''engrais 500 L',   'Bon état',      '2020-11-03',  2750.00,  1, 'vente',             0
 ) AS d
 JOIN User u ON u.email = d.email
 JOIN CategorieMateriel c ON c.nom_categorie = d.cat;
@@ -72,6 +79,11 @@ JOIN CategorieMateriel c ON c.nom_categorie = d.cat;
 --   Sami a acheté 2 pulvérisateurs à Leila (6 -> 4 : stock bas, seuil 4),
 --   Sami avait réservé la faucheuse de Leila puis a annulé (stock rendu),
 --   Sami a réservé le tracteur de Leila pour hier, Leila a accepté (stock 1 -> 0) : il reste à le marquer « rendu ».
+--   Leila a réservé une remorque de Sami le mois dernier et l'a rendue (stock rendu),
+--   Sami a acheté un motoculteur à Leila, qui a ensuite archivé l'annonce,
+--   Sami a acheté un épandeur à Nadia, dont le compte a ensuite été archivé.
+-- Contrats PDF : achats et réservations confirmées ou terminées (5 contrats ici). Les codes secrets des QR codes
+-- (code_qr) restent NULL : l'application en crée un, aléatoire, à la première utilisation (rien à écrire ici).
 -- Cycle d'une réservation : en_cours (en attente du vendeur) -> confirmee (acceptée) -> terminee (rendue),
 -- ou refusee (par le vendeur) / annulee (par l'acheteur ou l'admin) ; refus, annulation et retour rendent le stock.
 INSERT INTO CommandeMateriel (id_materiel, id_user, type_commande, quantite, prix_unitaire, date_commande, date_reservation, statut)
@@ -81,9 +93,15 @@ FROM (
   UNION ALL SELECT 'Pulvérisateur porté 400 L', 'sami@agritech.tn', 'achat',       2, NOW() - INTERVAL 1 DAY,  NULL,                       'confirmee'
   UNION ALL SELECT 'Faucheuse rotative',        'sami@agritech.tn', 'reservation', 1, NOW() - INTERVAL 5 DAY,  CURDATE() + INTERVAL 3 DAY, 'annulee'
   UNION ALL SELECT 'Tracteur John Deere 5075E', 'sami@agritech.tn', 'reservation', 1, NOW() - INTERVAL 6 DAY,  CURDATE() - INTERVAL 1 DAY, 'confirmee'
+  UNION ALL SELECT 'Remorque agricole 6 t',     'leila@agritech.tn', 'reservation', 1, NOW() - INTERVAL 30 DAY, CURDATE() - INTERVAL 25 DAY, 'terminee'
+  UNION ALL SELECT 'Motoculteur 7 CV',          'sami@agritech.tn', 'achat',       1, NOW() - INTERVAL 40 DAY, NULL,                       'confirmee'
+  UNION ALL SELECT 'Épandeur d''engrais 500 L',  'sami@agritech.tn', 'achat',       1, NOW() - INTERVAL 60 DAY, NULL,                       'confirmee'
 ) AS d
 JOIN Materiel m ON m.nom = d.materiel
 JOIN User u ON u.email = d.acheteur;
+
+-- Annonce archivée : absente de la boutique, visible avec « Afficher : Archivées », contrat toujours valide
+UPDATE Materiel SET archive = 1 WHERE nom = 'Motoculteur 7 CV';
 
 -- Notifications des propriétaires (les mêmes que l'application aurait créées)
 INSERT INTO NotificationMateriel (id_user, id_materiel, type, message, lu, date_notif)

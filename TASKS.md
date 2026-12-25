@@ -101,7 +101,7 @@ Principle: **user management is split across the 5 members** (so everyone has tr
 
 ## Final test checklist (validation machine)
 
-- [ ] Fresh install from `README.md` works (clone, import `schema.sql` + `seed.sql`, open the URL).
+- [ ] Fresh install from `README.md` works (clone, import `schema.sql`, open the URL).
 - [ ] Sign-up with invalid data → JS errors in the browser; with JS disabled → PHP errors; values kept. Valid → account created with a hashed password.
 - [ ] Login wrong password → generic error; farmer → Front Office; admin → dashboard; disabled account → refused.
 - [ ] Farmer opening `Views/admin/dashboard.php` or `Views/admin/admin_users/users.php` → refused.

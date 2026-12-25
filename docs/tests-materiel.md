@@ -1,6 +1,6 @@
 # Tests manuels — module Matériel (CategorieMateriel ⟶ Materiel ⟶ CommandeMateriel, NotificationMateriel)
 
-Prérequis : `schema.sql` + `seed.sql` importés (ou `migration_materiel.sql` puis `migration_boutique.sql` sur une base existante), comptes de test de `seed.sql` : admin `admin@agritech.tn`, agriculteurs A = `sami@agritech.tn` et B = `leila@agritech.tn` (voir README, « Test accounts »).
+Prérequis : `schema.sql` importé (ou `migration_materiel.sql` puis `migration_boutique.sql` sur une base existante), comptes de test de `schema.sql` : admin `admin@agritech.tn`, agriculteurs A = `sami@agritech.tn` et B = `leila@agritech.tn` (voir README, « Test accounts »).
 Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](guide-tests-materiel.md).
 ✅ = testé sur XAMPP (phase 1 le 30/11/2026, boutique le 01/12/2026 : navigateur + requêtes forgées + tests PHP en ligne de commande). Une case sans ✅ n'a pas encore été testée.
 
@@ -69,7 +69,7 @@ Guide pas à pas (étapes + résultats attendus) : [`guide-tests-materiel.md`](g
 - [x] ✅ `?tri=x;drop&sens=zz&etat[]=1&id_categorie=abc`, `quantite[]=1` → pas d'erreur affichée, valeurs ignorées (listes blanches, requêtes préparées).
 
 ## QR codes et contrats (`qr.php`, `contrat.php`, `verifier.php`)
-Avant : importer `migration_qr_contrats.sql` si la base est déjà installée. `seed.sql` contient déjà 5 contrats, une annonce archivée (« Motoculteur 7 CV », Leila) et un compte archivé (Nadia).
+Avant : importer `migration_qr_contrats.sql` si la base est déjà installée. `schema.sql` contient déjà 5 contrats, une annonce archivée (« Motoculteur 7 CV », Leila) et un compte archivé (Nadia).
 - [x] ✅ QR code visible par un client (boutique, page de commande) et par le vendeur ; bouton « Télécharger l'image » seulement pour le vendeur et l'admin (accès direct refusé aux autres).
 - [x] ✅ Achat → bouton « Contrat » pour l'acheteur, le vendeur et l'admin ; un autre utilisateur est refusé.
 - [x] ✅ Réservation en attente ou refusée → pas de contrat ; acceptée → contrat ; annulée ensuite → « Contrat non valable ».

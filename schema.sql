@@ -14,8 +14,7 @@
 --   Agriculteur  karim@agritech.tn   / Farmer1234   (compte INACTIF : connexion refusée)
 --   Agriculteur  nadia@agritech.tn   / Farmer1234   (compte ARCHIVÉ : connexion refusée, filtre « Archivé » de la liste des utilisateurs)
 --
--- Seules les tables des modules déjà codés reçoivent des données (utilisateurs, matériel, énergie, plantes).
--- Drones et forum : chaque responsable ajoute ses propres lignes de test ici.
+-- Tous les modules ont des données : utilisateurs, matériel, énergie, plantes, drones, forum (à la fin de ce fichier).
 
 SET NAMES utf8mb4; -- accents corrects même depuis la ligne de commande Windows
 
@@ -505,3 +504,82 @@ FROM (
 ) AS d
 JOIN User u ON u.email = d.email
 JOIN Plante p ON p.id_user = u.id_user AND p.nom = d.plante;
+
+-- ---------------------------------------------------------------
+-- Module Énergie : mois en cours + limites mensuelles
+-- (Sami approche de sa limite, Leila l'a dépassée). LEAST(...) : la date reste dans le mois en cours.
+-- ---------------------------------------------------------------
+INSERT INTO Production_Consommation (id_user, id_energie, type_operation, quantite, date_operation)
+SELECT u.id_user, e.id_energie, d.type_operation, d.quantite, CURDATE() - INTERVAL LEAST(d.jours, DAY(CURDATE()) - 1) DAY
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 'Panneaux de la ferme Ben Ali' AS energie, 'Production' AS type_operation, 280.00 AS quantite, 2 AS jours
+  UNION ALL SELECT 'sami@agritech.tn',  'Gasoil',                'Consommation', 160.00, 4
+  UNION ALL SELECT 'sami@agritech.tn',  'Électricité du réseau', 'Consommation',  95.50, 1
+  UNION ALL SELECT 'leila@agritech.tn', 'Éolien',                'Production',   140.00, 3
+  UNION ALL SELECT 'leila@agritech.tn', 'Électricité du réseau', 'Consommation', 125.00, 2
+) AS d
+JOIN User u ON u.email = d.email
+JOIN Energie e ON e.nom_energie = d.energie;
+
+INSERT INTO Limite_Energie (id_user, limite)
+SELECT id_user, IF(email = 'sami@agritech.tn', 300, 100) FROM User WHERE email IN ('sami@agritech.tn', 'leila@agritech.tn');
+
+-- ---------------------------------------------------------------
+-- Module Drones : drones + missions
+-- États : Disponible, En mission, En maintenance, Hors service (DroneController)
+-- Statuts : Planifiée, En cours, Terminée, Annulée (MissionDroneController)
+-- Un drone est « En mission » seulement s'il a une mission « En cours ».
+-- « AgriScan 5 » n'a aucune mission : c'est le seul que l'admin peut supprimer.
+-- ---------------------------------------------------------------
+INSERT INTO Drone (nom_drone, modele, etat) VALUES
+  ('AgriScan 1', 'DJI Mavic 3 Multispectral', 'En mission'),
+  ('AgriScan 2', 'DJI Agras T30',             'Disponible'),
+  ('AgriScan 3', 'Parrot Anafi USA',          'En maintenance'),
+  ('AgriScan 4', 'senseFly eBee X',           'Hors service'),
+  ('AgriScan 5', 'DJI Agras T10',             'Disponible');
+
+INSERT INTO MissionDrone (id_user, id_drone, date_mission, zone, statut)
+SELECT u.id_user, dr.id_drone, d.date_mission, d.zone, d.statut
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 'AgriScan 1' AS drone, CURDATE() AS date_mission, 'Parcelle nord : oliviers' AS zone, 'En cours' AS statut
+  UNION ALL SELECT 'sami@agritech.tn',  'AgriScan 2', CURDATE() + INTERVAL 6 DAY,  'Parcelle est : blé dur',         'Planifiée'
+  UNION ALL SELECT 'sami@agritech.tn',  'AgriScan 1', CURDATE() - INTERVAL 15 DAY, 'Serre n°2 : tomates cerises',    'Terminée'
+  UNION ALL SELECT 'sami@agritech.tn',  'AgriScan 3', CURDATE() - INTERVAL 30 DAY, 'Parcelle nord : oliviers',       'Terminée'
+  UNION ALL SELECT 'leila@agritech.tn', 'AgriScan 2', CURDATE() + INTERVAL 9 DAY,  'Tunnel plastique : fraises',     'Planifiée'
+  UNION ALL SELECT 'leila@agritech.tn', 'AgriScan 2', CURDATE() - INTERVAL 8 DAY,  'Tunnel plastique : fraises',     'Terminée'
+  UNION ALL SELECT 'leila@agritech.tn', 'AgriScan 4', CURDATE() - INTERVAL 21 DAY, 'Culture de menthe',              'Annulée'
+) AS d
+JOIN User u ON u.email = d.email
+JOIN Drone dr ON dr.nom_drone = d.drone;
+
+-- ---------------------------------------------------------------
+-- Module Forum : publications + commentaires (sans image : à envoyer depuis le formulaire)
+-- Deux publications sans réponse, pour tester le filtre « sans réponse ».
+-- ---------------------------------------------------------------
+INSERT INTO Publication (id_user, contenu, date_pub)
+SELECT u.id_user, d.contenu, NOW() - INTERVAL d.jours DAY
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 'Mes tomates cerises ont des taches brunes sur les feuilles du bas. Est-ce le mildiou ? Que me conseillez-vous ?' AS contenu, 9 AS jours
+  UNION ALL SELECT 'leila@agritech.tn', 'Quel est le meilleur moment pour récolter les olives dans le nord : début ou fin novembre ?', 7
+  UNION ALL SELECT 'admin@agritech.tn', 'Bienvenue sur le forum AgriTech ! Posez vos questions et partagez votre expérience, dans le respect de chacun.', 20
+  UNION ALL SELECT 'sami@agritech.tn',  'Je partage mon résultat : avec le goutte-à-goutte, j''ai réduit ma consommation d''eau d''environ 30 % cette saison.', 4
+  UNION ALL SELECT 'leila@agritech.tn', 'Quelqu''un a-t-il déjà utilisé un drone pour surveiller des fraises sous tunnel ?', 2
+  UNION ALL SELECT 'nadia@agritech.tn', 'Comment entretenir un épandeur d''engrais avant l''hiver ?', 35
+) AS d
+JOIN User u ON u.email = d.email
+ORDER BY d.jours DESC;
+
+INSERT INTO Commentaire (id_user, id_publication, contenu, date_com)
+SELECT u.id_user, p.id_publication, d.contenu, NOW() - INTERVAL d.heures HOUR
+FROM (
+  SELECT 'leila@agritech.tn' AS email, 'Mes tomates cerises%' AS debut, 'Oui, cela ressemble au mildiou. Retirez les feuilles touchées et évitez de mouiller le feuillage.' AS contenu, 200 AS heures
+  UNION ALL SELECT 'admin@agritech.tn', 'Mes tomates cerises%',        'Aérez bien la serre et espacez les arrosages.', 190
+  UNION ALL SELECT 'sami@agritech.tn',  'Mes tomates cerises%',        'Merci à vous deux, je traite cette semaine.', 180
+  UNION ALL SELECT 'sami@agritech.tn',  'Quel est le meilleur moment%', 'Chez moi, à la mi-novembre, quand la moitié des olives change de couleur.', 150
+  UNION ALL SELECT 'leila@agritech.tn', 'Bienvenue sur le forum%',     'Merci, très bonne idée !', 450
+  UNION ALL SELECT 'leila@agritech.tn', 'Je partage mon résultat%',    'Bravo ! Quelle surface avez-vous équipée ?', 80
+  UNION ALL SELECT 'sami@agritech.tn',  'Je partage mon résultat%',    'Un hectare pour commencer.', 75
+) AS d
+JOIN User u ON u.email = d.email
+JOIN Publication p ON p.contenu LIKE d.debut
+ORDER BY d.heures DESC;

@@ -81,9 +81,9 @@ class CommentaireController
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $where[] = '(c.contenu LIKE :q1 OR u.nom LIKE :q2 OR u.prenom LIKE :q3)';
-            $params['q1'] = '%' . $q . '%';
-            $params['q2'] = '%' . $q . '%';
-            $params['q3'] = '%' . $q . '%';
+            $params['q1'] = '%' . addcslashes($q, '%_\\') . '%';
+            $params['q2'] = '%' . addcslashes($q, '%_\\') . '%';
+            $params['q3'] = '%' . addcslashes($q, '%_\\') . '%';
         }
         $idPublication = (int) ($filters['id_publication'] ?? 0);
         if ($idPublication > 0) {

@@ -356,7 +356,7 @@ class CommandeMaterielController
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $where[] = '(m.nom LIKE :q1 OR CONCAT(a.prenom, \' \', a.nom) LIKE :q2 OR CONCAT(p.prenom, \' \', p.nom) LIKE :q3)';
-            $params['q1'] = $params['q2'] = $params['q3'] = '%' . $q . '%';
+            $params['q1'] = $params['q2'] = $params['q3'] = '%' . addcslashes($q, '%_\\') . '%';
         }
         return [count($where) > 0 ? ' WHERE ' . implode(' AND ', $where) : '', $params];
     }

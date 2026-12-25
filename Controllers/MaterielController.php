@@ -208,7 +208,7 @@ class MaterielController
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
             $where[] = 'm.nom LIKE :q';
-            $params['q'] = '%' . $q . '%';
+            $params['q'] = '%' . addcslashes($q, '%_\\') . '%';
         }
         $idCategorie = (int) ($filters['id_categorie'] ?? 0);
         if ($idCategorie > 0) {

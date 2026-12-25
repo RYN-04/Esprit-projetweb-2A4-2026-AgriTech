@@ -66,7 +66,7 @@ class MissionDroneController
                 JOIN Drone d ON d.id_drone = m.id_drone
                 JOIN User u ON u.id_user = m.id_user
                 WHERE (m.zone LIKE :q OR d.nom_drone LIKE :q2 OR u.nom LIKE :q3 OR u.prenom LIKE :q4)';
-        $like = '%' . $q . '%';
+        $like = '%' . addcslashes($q, '%_\\') . '%';
         $params = ['q' => $like, 'q2' => $like, 'q3' => $like, 'q4' => $like];
         if (in_array($statut, self::STATUTS, true)) {
             $sql .= ' AND m.statut = :statut';

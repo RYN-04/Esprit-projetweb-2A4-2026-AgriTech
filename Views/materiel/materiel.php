@@ -121,6 +121,7 @@ $hasFilters = $filters['q'] !== '' || $filters['id_categorie'] !== '' || $filter
               <div class="mat-product-meta">
                 <?= matStockBadge($m) ?>
                 <span class="mat-mode <?= e($m['mode_offre']) ?>"><?= e(matModeLabel($m['mode_offre'])) ?></span>
+                <a class="mat-qr-link" href="qr.php?id=<?= (int) $m['id_materiel'] ?>" aria-label="QR code de <?= e($m['nom']) ?>"><?= matIcon('qr') ?>QR code</a>
               </div>
               <div class="mat-product-actions">
                 <?php if (!$dispo): ?>

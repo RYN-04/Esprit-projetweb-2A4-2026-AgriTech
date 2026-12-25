@@ -1,10 +1,11 @@
 <?php
-// Onglets du module (Front Office). Variables attendues : $tab ('boutique' | 'annonces' | 'commandes' | 'notifications'),
+// Onglets du module (Front Office). Variables attendues : $tab ('boutique' | 'annonces' | 'commandes' | 'verifier' | 'notifications'),
 // $nbNotifs. Mêmes onglets pour un agriculteur et un admin.
 $tabs = [
     'boutique'      => ['materiel.php', 'store', 'Boutique'],
     'annonces'      => ['mes_materiels.php', 'box', 'Mes annonces'],
     'commandes'     => ['commandes.php', 'list', 'Mes commandes'],
+    'verifier'      => ['verifier.php', 'shield', 'Vérifier un QR code'],
     'notifications' => ['notifications.php', 'bell', 'Notifications'],
 ];
 ?>

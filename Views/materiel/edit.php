@@ -15,6 +15,10 @@ if ($materiel === null) {
     header('Location: mes_materiels.php?erreur=introuvable');
     exit;
 }
+if ((int) $materiel['archive'] === 1) {
+    header('Location: mes_materiels.php?archive=1&erreur=archive');
+    exit;
+}
 
 $categories = (new CategorieMaterielController())->listCategories($me);
 $values = matListingValues($materiel);

@@ -13,7 +13,7 @@ if (!csrfCheck()) {
 }
 
 $id = (int) matParam($_POST, 'id');
-// RM17 : refusé tant que des réservations sont en cours
+// RM17 : refusé tant que des réservations sont en cours ; RM25 : refusé si des contrats existent
 $result = (new MaterielController())->deleteMateriel($id);
 header('Location: materiels.php?' . ($result === 'supprime' ? 'ok=supprime' : 'erreur=' . $result));
 exit;

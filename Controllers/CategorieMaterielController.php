@@ -63,14 +63,14 @@ class CategorieMaterielController
     ];
 
     // All categories with the number of equipment items using them (LEFT JOIN: empty categories too).
-    // $idUser = null: count every item (admin). Otherwise: count only this farmer's items.
+    // $idUser = null: count every item (admin). Otherwise: count only this farmer's items (archived ones excluded).
     // $q: search in the name and the description. Default order: name A → Z.
     public function listCategories(?int $idUser = null, string $sort = '', string $dir = 'asc', string $q = ''): array
     {
         $join = 'LEFT JOIN Materiel m ON m.id_categorie = c.id_categorie';
         $params = [];
         if ($idUser !== null) {
-            $join .= ' AND m.id_user = :moi';
+            $join .= ' AND m.id_user = :moi AND m.archive = 0';
             $params['moi'] = $idUser;
         }
         $where = '';

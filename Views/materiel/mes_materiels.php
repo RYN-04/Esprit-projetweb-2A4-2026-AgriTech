@@ -38,11 +38,14 @@ $ventes = (new CommandeMaterielController())->getStats($me);
 $usedCategories = array_values(array_filter($categories, fn ($c) => (int) $c['nb_materiels'] > 0));
 
 [$message, $erreur] = matFlash(
-    ['ajoute' => 'Annonce ajoutée : elle est visible dans la boutique.', 'modifie' => 'Annonce modifiée.', 'supprime' => 'Annonce supprimée.'],
+    ['ajoute' => 'Annonce ajoutée : elle est visible dans la boutique.', 'modifie' => 'Annonce modifiée.', 'supprime' => 'Annonce supprimée.', 'archive' => 'Annonce archivée : elle n\'est plus dans la boutique et ses contrats restent valides. Retrouvez-la avec « Afficher : Archivées ».', 'restaure' => 'Annonce restaurée : elle est de nouveau active.'],
     [
         'introuvable'  => 'Matériel introuvable.',
         'csrf'         => 'Requête invalide. Rechargez la page et réessayez.',
         'reservations' => 'Impossible de supprimer ce matériel : des réservations sont en cours. Elles doivent être terminées ou annulées avant.',
+        'archive'      => "Cette annonce est archivée : restaurez-la avant de la modifier.",
+        'doublon'      => "Impossible de restaurer cette annonce : une annonce active a déjà le même nom dans la même catégorie.",
+        'contrats'     => "Impossible de supprimer ce matériel : des contrats y sont liés et doivent rester vérifiables. Pour ne plus le proposer, archivez-le.",
         'compte'       => "Votre compte doit être actif pour mettre du matériel en vente.",
     ]
 );
@@ -118,10 +121,10 @@ $formOpen = count($errors) > 0 || $errorCsrf !== '' || $stats['total'] === 0; //
           <?php
           $action = 'mes_materiels.php';
           require __DIR__ . '/includes/filters.php';
-          $editUrl = 'edit.php';
-          $deleteUrl = 'delete.php';
-          $emptyText = $stats['total'] === 0 ? "Vous n'avez encore mis aucun matériel en vente." : 'Aucune annonce ne correspond à ces filtres.';
-          $emptyAction = $stats['total'] === 0 ? '<a class="button" href="#ajouter" data-open-add>Publier ma première annonce</a>' : '<a class="button outline" href="mes_materiels.php">Réinitialiser les filtres</a>';
+          $editUrl = 'edit.php'; $qrUrl = 'qr.php';
+          $deleteUrl = 'delete.php'; $archiveUrl = 'archiver.php';
+          $emptyText = $filters['archive'] === '1' ? "Vous n'avez aucune annonce archivée avec ces filtres." : ($stats['total'] === 0 ? "Vous n'avez encore mis aucun matériel en vente." : 'Aucune annonce ne correspond à ces filtres.');
+          $emptyAction = $stats['total'] === 0 && $filters['archive'] !== '1' ? '<a class="button" href="#ajouter" data-open-add>Publier ma première annonce</a>' : '<a class="button outline" href="mes_materiels.php">Réinitialiser les filtres</a>';
           require __DIR__ . '/includes/table.php';
           ?>
         </section>

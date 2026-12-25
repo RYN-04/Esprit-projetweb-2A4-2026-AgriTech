@@ -13,7 +13,7 @@ $source = $isPost ? $_POST : $_GET;
 $id = (int) matParam($source, 'id');
 
 $materiel = $mc->getMaterielById($id);
-if ($materiel === null || $materiel['statut_user'] !== 'actif') {
+if ($materiel === null || $materiel['statut_user'] !== 'actif' || (int) $materiel['archive'] === 1) {
     header('Location: materiel.php?erreur=introuvable');
     exit;
 }
@@ -99,6 +99,7 @@ $stock = (int) $materiel['quantite'];
             <dt>Proposé à</dt><dd><span class="mat-mode <?= e($materiel['mode_offre']) ?>"><?= e(matModeLabel($materiel['mode_offre'])) ?></span></dd>
             <dt>Acquis le</dt><dd><?= e(date('d/m/Y', strtotime($materiel['date_acquisition']))) ?></dd>
           </dl>
+          <?php $qrExportUrl = ''; require __DIR__ . '/includes/qr_card.php'; ?>
         </aside>
 
         <section class="mat-card">

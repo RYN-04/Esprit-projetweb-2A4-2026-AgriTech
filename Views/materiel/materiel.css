@@ -111,7 +111,7 @@ a.mat-stat:hover { border-color: var(--primary); transform: translateY(-2px); }
 
 /* ---------- liste ---------- */
 .mat-count { margin: 0 0 10px; font-size: .85rem; font-weight: 600; color: var(--muted); }
-.mat-table-wrap { overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); margin-bottom: 24px; }
+.mat-table-wrap { position: relative; overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 2px 10px rgba(0, 0, 0, .04); margin-bottom: 24px; }
 table.mat-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 table.mat-table th { text-align: left; padding: 13px 16px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--border); white-space: nowrap; }
 table.mat-table th a { color: inherit; text-decoration: none; }
@@ -209,7 +209,7 @@ table.mat-table small { color: var(--muted); font-size: .8rem; }
   .mat-card { padding: 18px; border-radius: 16px; }
   .mat-buttons button, .mat-buttons .button { flex: 1; }
   .mat-filters { padding: 12px; }
-  .mat-tabs { width: 100%; }
+  .mat-tabs { width: 100%; flex-wrap: wrap; border-radius: 18px; }
   .mat-tabs a { flex: 1; justify-content: center; }
 
   /* tableau -> une carte par ligne */
@@ -229,7 +229,7 @@ table.mat-table small { color: var(--muted); font-size: .8rem; }
   table.mat-responsive td.mat-cell-actions { padding: 12px 0 0; border-bottom: 0; }
   table.mat-responsive td.mat-cell-actions::before { display: none; }
   table.mat-responsive td:nth-last-child(2) { border-bottom: 0; }
-  .mat-actions { width: 100%; }
+  .mat-actions { width: 100%; flex-wrap: wrap; }
   .mat-actions a, .mat-actions form { flex: 1; }
   .mat-actions a, .mat-actions button { width: 100%; justify-content: center; min-height: 42px; }
 }
@@ -361,3 +361,42 @@ table.mat-table small { color: var(--muted); font-size: .8rem; }
   .mat-export { width: 100%; }
   .mat-export .button { flex: 1; }
 }
+
+/* ---------- QR codes : carte, lien de la boutique, page de vérification ---------- */
+.mat-qr { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.mat-qr-card { margin: 0; text-align: center; }
+.mat-qr-card figcaption { display: grid; justify-items: center; gap: 12px; margin-top: 10px; }
+.mat-qr-card .button { width: auto; margin: 0; padding: 11px 20px; gap: 8px; font-size: .95rem; }
+.mat-qr-code { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.mat-qr-link { display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px; font-size: .78rem; font-weight: 700; color: var(--primary); }
+.mat-qr-link .mat-icon { width: 14px; height: 14px; }
+.mat-qr-buttons { margin-top: 22px; }
+
+.mat-scan, .mat-verdict { max-width: 760px; }
+.mat-scan-choices { display: flex; gap: 10px; flex-wrap: wrap; }
+.mat-scan-choices button, .mat-card .mat-scan-file { flex: 1 1 220px; width: auto; margin: 0; padding: 14px 20px; gap: 8px; justify-content: center; cursor: pointer; }
+.mat-scan-choices button { display: inline-flex; align-items: center; }
+.mat-scan-file { position: relative; }
+.mat-card .mat-scan-file input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: 0; opacity: 0; }
+.mat-scan-file:focus-within { outline: 3px solid var(--gold, var(--primary)); outline-offset: 2px; }
+.mat-scan-video { margin-top: 16px; text-align: center; }
+.mat-scan-video[hidden] { display: none; }
+.mat-scan-video video { display: block; width: 100%; max-height: 420px; margin-bottom: 10px; border-radius: 14px; background: #000; object-fit: cover; }
+.mat-scan-video button { width: auto; margin: 0; padding: 10px 20px; }
+.mat-scan-status { min-height: 1.5em; margin: 14px 0; font-weight: 600; color: var(--muted); }
+.mat-scan-status.is-error { color: #b71c1c; }
+
+.mat-verdict { border-left: 5px solid #546e7a; }
+.mat-verdict-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
+.mat-verdict-head h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.mat-verdict-head p { margin: 0; }
+.mat-verdict h3 { margin: 18px 0 6px; font-size: .95rem; color: var(--dark); }
+.mat-verdict-icon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: #eceff1; color: #546e7a; }
+.mat-verdict.valide { border-left-color: #2e7d32; }
+.mat-verdict.valide .mat-verdict-icon { background: #e8f5e9; color: #1b5e20; }
+.mat-verdict.attention { border-left-color: #f0a500; }
+.mat-verdict.attention .mat-verdict-icon { background: #fff3d6; color: #8a5d00; }
+.mat-verdict.faux { border-left-color: #c62828; }
+.mat-verdict.faux .mat-verdict-icon { background: #ffebee; color: #b71c1c; }
+/* 5 onglets sur téléphone : le dernier prend toute la largeur */
+@container mat (max-width: 640px) { .mat-tabs-front a:last-child:nth-child(odd) { grid-column: 1 / -1; } }

@@ -1,7 +1,7 @@
 <?php
 // Liste des annonces (tableau sur grand écran, cartes sur mobile via data-label). Agriculteur et admin.
 // La date d'acquisition reste visible dans le formulaire de modification et triable via « Trier par ».
-// Variables attendues : $materiels, $sort, $dir, $filters, $editUrl, $deleteUrl, $emptyText ;
+// Variables attendues : $materiels, $sort, $dir, $filters, $editUrl, $deleteUrl, $archiveUrl, $qrUrl (page du QR code), $emptyText ;
 // optionnel : $showOwner (admin : colonne propriétaire), $emptyAction (HTML d'un bouton dans l'état vide)
 $showOwner = $showOwner ?? false;
 $emptyAction = $emptyAction ?? '';
@@ -43,12 +43,31 @@ $nb = count($materiels);
             <?php endif; ?>
             <td class="mat-cell-actions">
               <div class="mat-actions">
+                <a class="edit" title="QR code" href="<?= e($qrUrl) ?>?id=<?= (int) $m['id_materiel'] ?>"><?= matIcon('qr') ?><span>QR code</span></a>
+                <?php if ((int) $m['archive'] === 1): // RM26 ?>
+                <form method="post" action="<?= e($archiveUrl) ?>">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="id" value="<?= (int) $m['id_materiel'] ?>">
+                  <input type="hidden" name="action" value="restaurer">
+                  <button type="submit" class="accept" title="Restaurer"><?= matIcon('restore') ?><span>Restaurer</span></button>
+                </form>
+                <?php else: ?>
                 <a class="edit" title="Modifier" href="<?= e($editUrl) ?>?id=<?= (int) $m['id_materiel'] ?>"><?= matIcon('edit') ?><span>Modifier</span></a>
+                <?php if ((int) $m['nb_contrats'] > 0): // RM25 : pas de suppression, archivage à la place ?>
+                <form method="post" action="<?= e($archiveUrl) ?>" data-confirm="Archiver « <?= e($m['nom']) ?> » ? L'annonce ne sera plus dans la boutique. Ses contrats restent valides et vous pourrez la restaurer." data-confirm-label="Archiver">
+                  <?= csrfField() ?>
+                  <input type="hidden" name="id" value="<?= (int) $m['id_materiel'] ?>">
+                  <input type="hidden" name="action" value="archiver">
+                  <button type="submit" class="edit" title="Archiver"><?= matIcon('archive') ?><span>Archiver</span></button>
+                </form>
+                <?php else: ?>
                 <form method="post" action="<?= e($deleteUrl) ?>" data-confirm="Voulez-vous vraiment supprimer « <?= e($m['nom']) ?> »<?= $showOwner ? ' (' . e($m['prenom_user'] . ' ' . $m['nom_user']) . ')' : '' ?> ?" data-confirm-label="Supprimer">
                   <?= csrfField() ?>
                   <input type="hidden" name="id" value="<?= (int) $m['id_materiel'] ?>">
                   <button type="submit" class="delete" title="Supprimer"><?= matIcon('trash') ?><span>Supprimer</span></button>
                 </form>
+                <?php endif; ?>
+                <?php endif; ?>
               </div>
             </td>
           </tr>

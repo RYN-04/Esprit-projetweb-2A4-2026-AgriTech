@@ -34,6 +34,12 @@ if ($user === null) {
     exit;
 }
 
+// Un compte archive doit d'abord etre restaure
+if ((int) $user['archive'] === 1) {
+    header('Location: users.php?statut=archive&erreur=archive');
+    exit;
+}
+
 // On inverse le statut actuel
 $nouveau = ($user['statut'] === 'actif') ? 'inactif' : 'actif';
 $controller->updateStatut($id, $nouveau);

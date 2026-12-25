@@ -137,17 +137,17 @@ class PdfExport
         return sprintf('%.3F %.3F %.3F %s ', $rgb[0], $rgb[1], $rgb[2], $fill ? 'rg' : 'RG');
     }
 
-    private static function rect(float $x, float $y, float $w, float $h, array $rgb): string
+    protected static function rect(float $x, float $y, float $w, float $h, array $rgb): string
     {
         return 'q ' . self::color($rgb, true) . sprintf('%.2F %.2F %.2F %.2F re f Q', $x, $y, $w, $h) . "\n";
     }
 
-    private static function line(float $x1, float $y1, float $x2, float $y2, array $rgb): string
+    protected static function line(float $x1, float $y1, float $x2, float $y2, array $rgb): string
     {
         return 'q 0.6 w ' . self::color($rgb, false) . sprintf('%.2F %.2F m %.2F %.2F l S Q', $x1, $y1, $x2, $y2) . "\n";
     }
 
-    private static function text(float $x, float $y, string $utf8, float $size, bool $bold, array $rgb): string
+    protected static function text(float $x, float $y, string $utf8, float $size, bool $bold, array $rgb): string
     {
         return 'BT ' . self::color($rgb, true) . '/' . ($bold ? 'F2' : 'F1') . sprintf(' %.2F Tf %.2F %.2F Td (', $size, $x, $y)
              . self::escape(self::encode($utf8)) . ") Tj ET\n";
@@ -172,7 +172,7 @@ class PdfExport
     }
 
     // UTF-8 -> Windows-1252 (encodage WinAnsi des polices standard)
-    private static function encode(string $utf8): string
+    protected static function encode(string $utf8): string
     {
         $out = @iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', $utf8);
         return $out === false ? preg_replace('/[^\x20-\x7E]/', '?', $utf8) : $out;
@@ -183,7 +183,7 @@ class PdfExport
         return str_replace(['\\', '(', ')', "\r", "\n"], ['\\\\', '\\(', '\\)', ' ', ' '], $s);
     }
 
-    private static function textWidth(string $cp1252, float $size, bool $bold): float
+    protected static function textWidth(string $cp1252, float $size, bool $bold): float
     {
         $units = 0;
         $len = strlen($cp1252);
@@ -206,7 +206,7 @@ class PdfExport
 
     // ------------------------------------------------------------------ fichier PDF
 
-    private static function assemble(array $streams): string
+    protected static function assemble(array $streams, float $w = self::PAGE_W, float $h = self::PAGE_H, string $title = 'Export AgriTech'): string
     {
         $objects = [];
         $objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';
@@ -218,13 +218,13 @@ class PdfExport
             $pageId = $next++;
             $contentId = $next++;
             $kids[] = $pageId . ' 0 R';
-            $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' . self::PAGE_W . ' ' . self::PAGE_H . ']'
+            $objects[$pageId] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' . $w . ' ' . $h . ']'
                 . ' /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' . $contentId . ' 0 R >>';
             $data = gzcompress($stream);
             $objects[$contentId] = '<< /Length ' . strlen($data) . ' /Filter /FlateDecode >>' . "\nstream\n" . $data . "\nendstream";
         }
         $objects[2] = '<< /Type /Pages /Kids [' . implode(' ', $kids) . '] /Count ' . count($kids) . ' >>';
-        $objects[$next] = '<< /Producer (AgriTech) /Title (Export AgriTech) /CreationDate (D:' . date('YmdHis') . ') >>';
+        $objects[$next] = '<< /Producer (AgriTech) /Title (' . self::escape(self::encode($title)) . ') /CreationDate (D:' . date('YmdHis') . ') >>';
         $info = $next;
         ksort($objects);
 

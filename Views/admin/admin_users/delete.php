@@ -2,6 +2,7 @@
 // PAGE : supprime un utilisateur (pas d'affichage, on redirige a la fin)
 
 require_once __DIR__ . '/../../includes/session.php';
+require_once __DIR__ . '/../../../Controllers/CommandeMaterielController.php';
 
 // Seul l'admin a le droit d'etre ici (sinon : login ou page 403)
 requireRole('admin');
@@ -30,6 +31,13 @@ $controller = new UserController();
 
 if ($controller->getUserById($id) === null) {
     header('Location: users.php?erreur=introuvable');
+    exit;
+}
+
+// Regle RM25 : pas de suppression si l'utilisateur a des contrats de materiel (acheteur ou vendeur),
+// sinon ses vrais contrats seraient indiques comme faux
+if ((new CommandeMaterielController())->countContratsUtilisateur($id) > 0) {
+    header('Location: users.php?erreur=contrats');
     exit;
 }
 

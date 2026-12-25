@@ -18,10 +18,13 @@ $ownersFilter = $controller->listOwners();
 $commandes = (new CommandeMaterielController())->getStats();
 
 [$message, $erreur] = matFlash(
-    ['modifie' => 'Annonce modifiée.', 'supprime' => 'Annonce supprimée.'],
+    ['modifie' => 'Annonce modifiée.', 'supprime' => 'Annonce supprimée.', 'archive' => 'Annonce archivée : elle n\'est plus dans la boutique et ses contrats restent valides. Retrouvez-la avec « Afficher : Archivées ».', 'restaure' => 'Annonce restaurée : elle est de nouveau active.'],
     [
         'introuvable'  => 'Matériel introuvable.',
         'csrf'         => 'Requête invalide. Rechargez la page et réessayez.',
+        'archive'      => "Cette annonce est archivée : restaurez-la avant de la modifier.",
+        'doublon'      => "Impossible de restaurer cette annonce : une annonce active a déjà le même nom dans la même catégorie.",
+        'contrats'     => "Impossible de supprimer ce matériel : des contrats y sont liés et doivent rester vérifiables. Pour ne plus le proposer, archivez-le.",
         'reservations' => "Impossible de supprimer ce matériel : des réservations sont en cours. Annulez-les d'abord dans « Commandes ».",
     ]
 );
@@ -67,8 +70,8 @@ $commandes = (new CommandeMaterielController())->getStats();
             $action = 'materiels.php';
             require __DIR__ . '/../../materiel/includes/filters.php';
             $showOwner = true;
-            $editUrl = 'materiel_edit.php';
-            $deleteUrl = 'materiel_delete.php';
+            $editUrl = 'materiel_edit.php'; $qrUrl = 'materiel_qr.php';
+            $deleteUrl = 'materiel_delete.php'; $archiveUrl = 'materiel_archiver.php';
             $emptyText = 'Aucune annonce ne correspond.';
             $emptyAction = '<a class="button outline" href="materiels.php">Réinitialiser les filtres</a>';
             require __DIR__ . '/../../materiel/includes/table.php';

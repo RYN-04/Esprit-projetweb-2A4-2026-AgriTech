@@ -4,7 +4,7 @@
 $ownersFilter = $ownersFilter ?? null;
 $currentOrder = $sort !== '' ? $sort . '-' . $dir : '';
 $hasFilters = $currentOrder !== '';
-foreach (['q', 'id_categorie', 'etat', 'id_user', 'mode_offre', 'stock', 'stock_min', 'stock_max'] as $key) {
+foreach (['q', 'id_categorie', 'etat', 'id_user', 'mode_offre', 'stock', 'stock_min', 'stock_max', 'archive'] as $key) {
     $hasFilters = $hasFilters || $filters[$key] !== '';
 }
 ?>
@@ -67,6 +67,12 @@ foreach (['q', 'id_categorie', 'etat', 'id_user', 'mode_offre', 'stock', 'stock_
       </select>
     </label>
   <?php endif; ?>
+  <label>Afficher
+    <select name="archive">
+      <option value="">Actives</option>
+      <option value="1" <?= $filters['archive'] === '1' ? 'selected' : '' ?>>Archivées</option>
+    </select>
+  </label>
   <label>Trier par
     <select name="ordre">
       <option value="">Par défaut</option>

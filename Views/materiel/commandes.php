@@ -15,8 +15,8 @@ $statsVentes = $cc->getStats($me);
 
 [$message, $erreur] = matFlash(
     [
-        'achat'       => 'Achat confirmé. Le vendeur a été prévenu.',
-        'reservation' => "Réservation envoyée : elle est en attente de l'accord du vendeur. Vous pouvez l'annuler jusqu'à sa date.",
+        'achat'       => 'Achat confirmé. Le vendeur a été prévenu. Votre contrat PDF est disponible ci-dessous (bouton « Contrat »).',
+        'reservation' => "Réservation envoyée : elle est en attente de l'accord du vendeur. Vous pouvez l'annuler jusqu'à sa date. Le contrat PDF sera disponible ici dès qu'il aura accepté.",
         'annulee'     => 'Réservation annulée : le stock a été rendu au vendeur.',
         'confirmee'   => "Réservation acceptée : l'acheteur a été prévenu.",
         'refusee'     => "Réservation refusée : le stock a été remis en vente et l'acheteur prévenu.",
@@ -25,6 +25,8 @@ $statsVentes = $cc->getStats($me);
     [
         'introuvable' => 'Commande introuvable.',
         'impossible'  => "Cette action n'est plus possible pour cette réservation (déjà traitée, ou date pas encore arrivée / déjà passée).",
+        'contrat'     => "Pas de contrat pour cette commande : la réservation n'est pas acceptée, ou elle a été refusée ou annulée.",
+        'qr'          => "Le contrat n'est pas disponible pour le moment. Réessayez plus tard.",
         'csrf'        => 'Requête invalide. Rechargez la page et réessayez.',
     ]
 );
@@ -130,8 +132,9 @@ $base = ['vue' => $vue === 'recues' ? 'recues' : ''];
                   <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
                   <?php if ($vue === 'recues'): ?>
                     <td class="mat-cell-actions">
-                      <?php if ($cc->peutAccepter($c) || $cc->peutRefuser($c) || $cc->peutTerminer($c)): ?>
+                      <?php if ($cc->aContrat($c) || $cc->peutAccepter($c) || $cc->peutRefuser($c) || $cc->peutTerminer($c)): ?>
                         <div class="mat-actions with-labels">
+                          <?php if ($cc->aContrat($c)): ?><a class="edit" title="Télécharger le contrat PDF" href="contrat.php?id=<?= (int) $c['id_commande'] ?>"><?= matIcon('pdf') ?><span>Contrat</span></a><?php endif; ?>
                           <?php if ($cc->peutAccepter($c)): ?>
                             <form method="post" action="reservation_action.php">
                               <?= csrfField() ?>
@@ -157,19 +160,23 @@ $base = ['vue' => $vue === 'recues' ? 'recues' : ''];
                             </form>
                           <?php endif; ?>
                         </div>
-                      <?php elseif ($c['type_commande'] === 'reservation' && $c['statut'] === 'confirmee'): ?>
+                      <?php endif; ?>
+                      <?php if ($c['type_commande'] === 'reservation' && $c['statut'] === 'confirmee' && !$cc->peutTerminer($c)): ?>
                         <small class="mat-muted">Rendu possible à partir du <?= e(date('d/m/Y', strtotime($c['date_reservation']))) ?></small>
                       <?php endif; ?>
                     </td>
                   <?php else: ?>
                     <td class="mat-cell-actions">
-                      <?php if ($cc->peutAnnuler($c)): ?>
+                      <?php if ($cc->aContrat($c) || $cc->peutAnnuler($c)): ?>
                         <div class="mat-actions with-labels">
+                          <?php if ($cc->aContrat($c)): ?><a class="edit" title="Télécharger le contrat PDF" href="contrat.php?id=<?= (int) $c['id_commande'] ?>"><?= matIcon('pdf') ?><span>Contrat</span></a><?php endif; ?>
+                          <?php if ($cc->peutAnnuler($c)): ?>
                           <form method="post" action="annuler.php" data-confirm="Annuler votre réservation de <?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> » ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
                             <?= csrfField() ?>
                             <input type="hidden" name="id" value="<?= (int) $c['id_commande'] ?>">
                             <button type="submit" class="delete" title="Annuler la réservation"><?= matIcon('x') ?><span>Annuler</span></button>
                           </form>
+                          <?php endif; ?>
                         </div>
                       <?php endif; ?>
                     </td>

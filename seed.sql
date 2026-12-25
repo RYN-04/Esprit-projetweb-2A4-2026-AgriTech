@@ -100,6 +100,53 @@ FROM (
 JOIN Materiel m ON m.nom = d.materiel
 JOIN User u ON u.email = d.acheteur;
 
+-- ---------------------------------------------------------------
+-- Points (1 point = 1 TND) : recharges de démonstration (sans vrai paiement Stripe) et paiement des commandes ci-dessus
+-- ---------------------------------------------------------------
+-- 5 % de commission (SoldeController::COMMISSION_POURCENT) sur les achats et les réservations terminées
+UPDATE CommandeMateriel SET
+  paiement = CASE statut WHEN 'terminee' THEN 'paye' WHEN 'annulee' THEN 'rembourse' WHEN 'refusee' THEN 'rembourse'
+             ELSE IF(type_commande = 'achat', 'paye', 'bloque') END;
+UPDATE CommandeMateriel SET commission = ROUND(quantite * prix_unitaire * 0.05, 2) WHERE paiement = 'paye';
+
+-- 1 euro = 3 points. Sami recharge beaucoup : il a réservé un tracteur à 98 000 points.
+INSERT INTO RechargeStripe (id_user, montant_eur, points, statut, date_creation, date_paiement)
+SELECT u.id_user, d.eur, d.eur * 3, 'payee', NOW() - INTERVAL d.jours DAY, NOW() - INTERVAL d.jours DAY
+FROM (
+  SELECT 'sami@agritech.tn' AS email, 10000 AS eur, 70 AS jours
+  UNION ALL SELECT 'sami@agritech.tn', 10000, 45
+  UNION ALL SELECT 'sami@agritech.tn', 10000, 20
+  UNION ALL SELECT 'sami@agritech.tn', 10000, 10
+  UNION ALL SELECT 'leila@agritech.tn', 3000, 35
+) AS d
+JOIN User u ON u.email = d.email;
+
+-- Historique : recharges, paiements des acheteurs, remboursement, ventes. solde_apres est calculé juste après.
+INSERT INTO MouvementSolde (id_user, id_commande, id_recharge, type, montant, solde_apres, libelle, date_mouvement)
+SELECT x.id_user, x.id_commande, x.id_recharge, x.type, x.montant,
+       SUM(x.montant) OVER (PARTITION BY x.id_user ORDER BY x.date_mouvement, x.rang, x.id_ligne), x.libelle, x.date_mouvement
+FROM (
+  SELECT id_user, NULL AS id_commande, id_recharge, 'recharge' AS type, points AS montant,
+         CONCAT('Recharge par carte (', REPLACE(FORMAT(montant_eur, 2, 'de_DE'), '.', ' '), ' €)') AS libelle, date_paiement AS date_mouvement, 1 AS rang, id_recharge AS id_ligne
+  FROM RechargeStripe
+  UNION ALL
+  SELECT c.id_user, c.id_commande, NULL, c.type_commande, -c.quantite * c.prix_unitaire,
+         CONCAT(IF(c.type_commande = 'achat', 'Achat de ', 'Réservation de '), c.quantite, ' × « ', m.nom, ' »'), c.date_commande, 2, c.id_commande
+  FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
+  UNION ALL
+  SELECT c.id_user, c.id_commande, NULL, 'remboursement', c.quantite * c.prix_unitaire,
+         CONCAT('Remboursement : ', c.quantite, ' × « ', m.nom, ' »'), c.date_commande + INTERVAL 1 DAY, 3, c.id_commande
+  FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel WHERE c.paiement = 'rembourse'
+  UNION ALL
+  SELECT m.id_user, c.id_commande, NULL, 'vente', c.quantite * c.prix_unitaire - c.commission,
+         CONCAT(IF(c.type_commande = 'achat', 'Vente de ', 'Réservation terminée : '), c.quantite, ' × « ', m.nom, ' » (commission 5 % : ', REPLACE(FORMAT(c.commission, 2, 'de_DE'), '.', ' '), ')'),
+         IF(c.type_commande = 'achat', c.date_commande, TIMESTAMP(c.date_reservation, '10:00:00')), 4, c.id_commande
+  FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel WHERE c.paiement = 'paye'
+) AS x
+ORDER BY x.date_mouvement, x.rang, x.id_ligne;
+
+UPDATE User SET solde = (SELECT COALESCE(SUM(s.montant), 0) FROM MouvementSolde s WHERE s.id_user = User.id_user);
+
 -- Annonce archivée : absente de la boutique, visible avec « Afficher : Archivées », contrat toujours valide
 UPDATE Materiel SET archive = 1 WHERE nom = 'Motoculteur 7 CV';
 

@@ -1,6 +1,6 @@
 # AgriTech — Database diagram
 
-Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 16 tables, InnoDB, `utf8mb4`, primary keys `INT UNSIGNED AUTO_INCREMENT` (except `Limite_Energie`, whose key is `id_user`).
+Source of truth: [`schema.sql`](../schema.sql) (already includes every `migration_*.sql`). 18 tables, InnoDB, `utf8mb4`, primary keys `INT UNSIGNED AUTO_INCREMENT` (except `Limite_Energie`, whose key is `id_user`).
 
 ![AgriTech database diagram](images/database.png)
 
@@ -23,6 +23,10 @@ erDiagram
     USER ||--o| LIMITE_ENERGIE : "sets a monthly limit"
     ENERGIE ||--o{ PRODUCTION_CONSOMMATION : "concerns"
     CATEGORIE_ENERGIE ||--o{ ENERGIE : "groups"
+    USER ||--o{ RECHARGESTRIPE : "tops up"
+    USER ||--o{ MOUVEMENTSOLDE : "earns / spends points"
+    COMMANDEMATERIEL |o--o{ MOUVEMENTSOLDE : "is paid by"
+    RECHARGESTRIPE |o--o| MOUVEMENTSOLDE : "credits"
     USER |o--o{ ENERGIE : "creates (private source)"
     USER ||--o{ PUBLICATION : "publishes"
     PUBLICATION ||--o{ COMMENTAIRE : "receives"
@@ -42,6 +46,7 @@ erDiagram
         varchar photo "nullable, file name"
         text face_descriptor "nullable, 128 numbers (JSON)"
         tinyint archive "1 = hidden, always inactif"
+        decimal solde "points, 1 = 1 TND"
     }
     DEMANDEFERMETURE {
         int id_demande PK
@@ -93,6 +98,8 @@ erDiagram
         datetime date_commande
         date date_reservation "nullable"
         enum statut "confirmee | en_cours | annulee | refusee | terminee"
+        enum paiement "non_paye | bloque | paye | rembourse"
+        decimal commission "points kept by AgriTech"
         char code_qr UK "nullable, secret code of the contract QR code"
     }
     NOTIFICATIONMATERIEL {
@@ -122,6 +129,27 @@ erDiagram
         enum type_operation "Production | Consommation"
         decimal quantite "kWh, > 0"
         date date_operation
+    }
+    RECHARGESTRIPE {
+        int id_recharge PK
+        int id_user FK
+        varchar session_stripe UK "nullable"
+        decimal montant_eur
+        decimal points
+        enum statut "en_attente | payee | abandonnee"
+        datetime date_creation
+        datetime date_paiement "nullable"
+    }
+    MOUVEMENTSOLDE {
+        int id_mouvement PK
+        int id_user FK
+        int id_commande FK "nullable"
+        int id_recharge FK "nullable, unique"
+        enum type "recharge | achat | reservation | remboursement | vente"
+        decimal montant "+ credit, - debit"
+        decimal solde_apres
+        varchar libelle
+        datetime date_mouvement
     }
     LIMITE_ENERGIE {
         int id_user PK, FK
@@ -214,6 +242,7 @@ None.
 | `photo` | VARCHAR(255) NULL | | Profile picture file name (`Views/uploads/avatars/`), NULL = none |
 | `face_descriptor` | TEXT NULL | | Face ID: JSON array of 128 numbers (no image stored), NULL = not enrolled |
 | `archive` | TINYINT(1) | | Default 0; 1 = archived by the admin: hidden from the users list, always `inactif` |
+| `solde` | DECIMAL(12,2) | | Balance in points, default 0; always the sum of the user's `MouvementSolde` |
 
 ### DemandeFermeture
 | Column | SQL type | Key | Description |
@@ -277,6 +306,8 @@ None.
 | `date_commande` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 | `date_reservation` | DATE NULL | | Reservation only: today to today + 90 days |
 | `statut` | ENUM('confirmee','en_cours','annulee','refusee','terminee') | | `achat` = `confirmee`. `reservation` = `en_cours` (waiting for the seller), then `confirmee` (seller accepts), `refusee` (seller refuses, stock restored) or `annulee` (buyer / admin cancels, stock restored); an accepted reservation becomes `terminee` when the seller marks the material as returned (from the reservation date, stock restored) |
+| `paiement` | ENUM('non_paye','bloque','paye','rembourse') | | Points of the buyer: held, given to the seller, or given back; `non_paye` = order older than the balance |
+| `commission` | DECIMAL(10,2) | | Points kept by AgriTech when the seller is paid |
 | `code_qr` | CHAR(16) ascii | UK, NULL | Random secret code of the contract QR code, created on first use |
 
 ### NotificationMateriel
@@ -314,6 +345,30 @@ None.
 | `type_operation` | ENUM('Production','Consommation') | | Operation type |
 | `quantite` | DECIMAL(10,2) | | Quantity in kWh (must be > 0) |
 | `date_operation` | DATE | | Operation date |
+
+### RechargeStripe
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_recharge` | INT UNSIGNED | PK | Identifier (sent to Stripe as reference) |
+| `id_user` | INT UNSIGNED | FK → User | Who tops up |
+| `session_stripe` | VARCHAR(255) ascii NULL | UNIQUE | Stripe Checkout Session id |
+| `montant_eur` | DECIMAL(8,2) | | Amount paid, in euros |
+| `points` | DECIMAL(12,2) | | Points credited when paid |
+| `statut` | ENUM('en_attente','payee','abandonnee') | | Default `en_attente` |
+| `date_creation` / `date_paiement` | DATETIME / DATETIME NULL | | Opened / paid |
+
+### MouvementSolde
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_mouvement` | INT UNSIGNED | PK | Identifier |
+| `id_user` | INT UNSIGNED | FK → User | Whose balance changed |
+| `id_commande` | INT UNSIGNED NULL | FK → CommandeMateriel | Order concerned (`SET NULL` if deleted) |
+| `id_recharge` | INT UNSIGNED NULL | FK → RechargeStripe, UNIQUE | Top-up concerned: credited at most once |
+| `type` | ENUM('recharge','achat','reservation','remboursement','vente') | | Kind of movement |
+| `montant` | DECIMAL(12,2) | | Points: positive = credit, negative = debit |
+| `solde_apres` | DECIMAL(12,2) | | Balance after the movement |
+| `libelle` | VARCHAR(255) | | Text shown in the history |
+| `date_mouvement` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 
 ### Limite_Energie
 | Column | SQL type | Key | Description |

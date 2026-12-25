@@ -80,3 +80,15 @@ Avant : importer `migration_qr_contrats.sql` si la base est déjà installée. `
 - [x] ✅ Suppression d'un utilisateur qui a un contrat (acheteur ou vendeur) → refusée ; « Archiver » → connexion impossible, annonces cachées, contrat toujours valide ; « Restaurer » puis « Activer » → tout revient.
 - [x] ✅ Annonce archivée → absente de la boutique, commande impossible, visible avec « Afficher : Archivées » ; « Restaurer » → de retour dans la boutique.
 - [ ] Scan avec une vraie caméra (testé seulement avec une vidéo simulée). La caméra demande `localhost` ou HTTPS.
+
+## Solde et Stripe (`solde.php`, `recharge.php`, `soldes.php`)
+Avant : `migration_solde.sql` importée et clé de test présente dans `stripe.php` (voir [`stripe.md`](stripe.md)).
+- [x] ✅ Recharge : montant vide, décimal, < 5 ou > 10 000 € refusé (JS et PHP) ; paiement confirmé → points crédités une seule fois, même si la page de retour est rechargée ou ouverte 12 fois en même temps.
+- [x] ✅ Paiement abandonné, expiré, d'un autre utilisateur, ou montant / monnaie différents → rien n'est crédité. Navigateur fermé après le paiement → crédité à la visite suivante de « Mon solde ».
+- [x] ✅ Webhook : signature fausse ou ancienne → 400 ; bonne signature → crédité une fois.
+- [x] ✅ Achat : acheteur débité, vendeur payé moins 5 % ; solde insuffisant ou prix modifié entre-temps → commande refusée, stock inchangé.
+- [x] ✅ Réservation : points bloqués ; refusée, annulée (acheteur ou admin) → rendus ; « Rendu » → vendeur payé une seule fois.
+- [x] ✅ 8 achats au même moment avec un solde pour un seul → un seul passe ; le solde n'est jamais négatif.
+- [x] ✅ Anciennes commandes (avant la migration) → aucun point ne bouge.
+- [x] ✅ Utilisateur avec un historique de points → suppression refusée, « Archiver » proposé.
+- [x] ✅ Paiement complet sur la vraie page de test de Stripe : 20 € avec la carte de test → 60 points crédités.

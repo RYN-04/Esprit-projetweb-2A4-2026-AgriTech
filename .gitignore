@@ -1,0 +1,2 @@
+# Facultatif : clé Stripe personnelle, utilisée à la place de stripe.php (jamais sur GitHub)
+/stripe.local.php

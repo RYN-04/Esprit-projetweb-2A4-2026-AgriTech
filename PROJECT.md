@@ -37,10 +37,11 @@ The Back Office adds `Views/admin/dashboard.php` and user management (`Views/adm
 - ✅ Back Office: dashboard with real counts, side menu, user management (add, edit, delete, search, role/status filter, sort, enable/disable, archive/restore).
 - ✅ Security: secure session cookie, 30 min inactivity timeout, CSRF on all POST forms, role guards (`requireRole`).
 - ✅ CSS themes for both interfaces, logo, UI script (`main.js`).
-- ✅ `config.php` (PDO connection) and `schema.sql` (all 16 tables).
+- ✅ `config.php` (PDO connection) and `schema.sql` (all 18 tables).
 - ✅ `User` Model and `UserController`, `DashboardController`.
 - ✅ Matériel module (shop between farmers): `CategorieMateriel`, `Materiel`, `CommandeMateriel`, `NotificationMateriel` Models/Controllers; Front Office shop, listings, orders, notifications (`Views/materiel/`); Back Office listings moderation, orders, categories (`Views/admin/admin_materiel/`); JS + PHP validation, business rules RM1–RM20 (see `ROADMAP.md`).
 - ✅ Matériel module, advanced features: QR code of each listing (PNG download), PDF contract with a QR code for purchases and accepted reservations, QR code verification (camera, picture, typed code), archiving of listings and accounts that have contracts (RM21–RM26).
+- ✅ Balance in points: Stripe top-up (test mode), purchases and reservations paid from the balance, held points, refunds, commission, history (RM27–RM32, `docs/stripe.md`).
 - ✅ Énergie module (see `docs/tests-energie.md`).
 - 🕓 Drones and Forum have no Model / Controller / View yet (Plantes is done: see `ARCHITECTURE.md` §7ter).
 - 🕓 Module pages: menu links are already wired and activate when each module's entry file is created (see `ARCHITECTURE.md` §4.3).

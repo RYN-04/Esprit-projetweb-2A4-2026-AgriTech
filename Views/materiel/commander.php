@@ -51,16 +51,19 @@ if ($isPost) {
                 $values['type_commande'] === 'reservation' ? $values['date_reservation'] : null,
                 'en_cours'
             );
-            $result = $cc->passerCommande($commande);
+            // prix vu par l'acheteur : s'il a changé entre-temps, la commande est refusée et le nouveau prix affiché
+            $result = $cc->passerCommande($commande, $mc->parsePrix(matParam($_POST, 'prix_affiche')) ?? 0.0);
             if ($result === 'ok') {
                 header('Location: commandes.php?ok=' . ($values['type_commande'] === 'achat' ? 'achat' : 'reservation'));
                 exit;
             }
             // Quelqu'un a commandé entre-temps : on relit le stock et on explique
             $materiel = $mc->getMaterielById($id) ?? $materiel;
-            $erreurStock = $result === 'stock'
-                ? 'Le stock a changé entre-temps : il reste ' . (int) $materiel['quantite'] . ' unité(s). Ajustez la quantité.'
-                : "Ce matériel n'est plus disponible.";
+            $erreurStock = [
+                'stock' => 'Le stock a changé entre-temps : il reste ' . (int) $materiel['quantite'] . ' unité(s). Ajustez la quantité.',
+                'prix'  => 'Le vendeur vient de changer le prix : il est maintenant de ' . matPrix($materiel['prix']) . '. Vérifiez le total puis confirmez de nouveau.',
+                'solde' => 'Votre solde ne suffit plus pour cette commande. Rechargez-le puis réessayez.',
+            ][$result] ?? "Ce matériel n'est plus disponible.";
         }
     }
 }
@@ -71,6 +74,10 @@ $typesPossibles = array_filter([
     'reservation' => $mc->peutReserver($materiel),
 ]);
 $stock = (int) $materiel['quantite'];
+$solde = (new SoldeController())->getSolde($me) ?? 0.0;
+// recharge proposée : de quoi payer ce qui manque (en euros entiers)
+$manque = max(0.0, (float) $materiel['prix'] * max(1, min($stock, (int) $values['quantite'])) - $solde);
+$eurosManquants = min(SoldeController::EURO_MAX, max(SoldeController::EURO_MIN, (int) ceil($manque / SoldeController::POINTS_PAR_EURO)));
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -114,9 +121,10 @@ $stock = (int) $materiel['quantite'];
               <a class="button outline" href="materiel.php">Retour à la boutique</a>
             </div>
           <?php else: ?>
-            <form method="post" action="commander.php" novalidate data-materiel-form="commande" data-prix="<?= e((string) $materiel['prix']) ?>">
+            <form method="post" action="commander.php" novalidate data-materiel-form="commande" data-prix="<?= e((string) $materiel['prix']) ?>" data-solde="<?= e((string) $solde) ?>">
               <?= csrfField() ?>
               <input type="hidden" name="id" value="<?= $id ?>">
+              <input type="hidden" name="prix_affiche" value="<?= e((string) $materiel['prix']) ?>">
 
               <fieldset class="mat-choice <?= matInvalid($errors, 'type_commande') ?>">
                 <legend>Je veux</legend>
@@ -142,7 +150,11 @@ $stock = (int) $materiel['quantite'];
               </label>
 
               <p class="mat-total">Total : <strong data-total><?= e(matPrix((float) $materiel['prix'] * max(1, (int) $values['quantite']))) ?></strong></p>
-              <p class="mat-hint">Le stock du vendeur diminue dès la validation. Une réservation peut être annulée jusqu'à sa date ; un achat est définitif.</p>
+              <p class="mat-solde-box <?= $manque > 0 ? 'is-low' : '' ?>" data-solde-box>
+                <?= matIcon('wallet') ?><span>Votre solde : <strong><?= e(matPoints($solde)) ?></strong></span>
+                <a href="solde.php?euros=<?= $eurosManquants ?>#recharger">Recharger</a>
+              </p>
+              <p class="mat-hint">1 point = 1 TND. Un achat est payé tout de suite et il est définitif. Pour une réservation, vos points sont bloqués : ils vous sont rendus si elle est refusée ou annulée, et versés au vendeur quand le matériel est rendu. Une réservation acceptée peut être annulée jusqu'à sa date.</p>
 
               <div class="mat-buttons">
                 <button type="submit"><?= matIcon('check') ?>Confirmer</button>

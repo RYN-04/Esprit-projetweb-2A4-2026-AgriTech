@@ -15,12 +15,12 @@ $statsVentes = $cc->getStats($me);
 
 [$message, $erreur] = matFlash(
     [
-        'achat'       => 'Achat confirmé. Le vendeur a été prévenu. Votre contrat PDF est disponible ci-dessous (bouton « Contrat »).',
-        'reservation' => "Réservation envoyée : elle est en attente de l'accord du vendeur. Vous pouvez l'annuler jusqu'à sa date. Le contrat PDF sera disponible ici dès qu'il aura accepté.",
-        'annulee'     => 'Réservation annulée : le stock a été rendu au vendeur.',
+        'achat'       => 'Achat payé avec votre solde. Le vendeur a été prévenu. Votre contrat PDF est disponible ci-dessous (bouton « Contrat »).',
+        'reservation' => "Réservation envoyée : elle est en attente de l'accord du vendeur et vos points sont bloqués. Vous pouvez l'annuler jusqu'à sa date. Le contrat PDF sera disponible ici dès qu'il aura accepté.",
+        'annulee'     => 'Réservation annulée : le stock a été rendu au vendeur et vos points bloqués vous ont été rendus.',
         'confirmee'   => "Réservation acceptée : l'acheteur a été prévenu.",
-        'refusee'     => "Réservation refusée : le stock a été remis en vente et l'acheteur prévenu.",
-        'terminee'    => 'Matériel marqué comme rendu : la réservation est terminée et le stock a été remis en vente.',
+        'refusee'     => "Réservation refusée : le stock a été remis en vente, les points rendus à l'acheteur et il a été prévenu.",
+        'terminee'    => 'Matériel marqué comme rendu : la réservation est terminée, le stock a été remis en vente et vous avez reçu les points (moins la commission).',
     ],
     [
         'introuvable' => 'Commande introuvable.',
@@ -129,7 +129,7 @@ $base = ['vue' => $vue === 'recues' ? 'recues' : ''];
                       <?php if ($c['date_reservation'] !== null): ?><small class="mat-block">pour le <?= e(date('d/m/Y', strtotime($c['date_reservation']))) ?></small><?php endif; ?>
                     </span>
                   </td>
-                  <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
+                  <td data-label="Statut"><span><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span><?php if (isset(CommandeMaterielController::PAIEMENTS[$c['paiement']])): ?><small class="mat-block mat-paiement <?= e($c['paiement']) ?>"><?= e(CommandeMaterielController::PAIEMENTS[$c['paiement']]) ?></small><?php endif; ?></span></td>
                   <?php if ($vue === 'recues'): ?>
                     <td class="mat-cell-actions">
                       <?php if ($cc->aContrat($c) || $cc->peutAccepter($c) || $cc->peutRefuser($c) || $cc->peutTerminer($c)): ?>
@@ -171,7 +171,7 @@ $base = ['vue' => $vue === 'recues' ? 'recues' : ''];
                         <div class="mat-actions with-labels">
                           <?php if ($cc->aContrat($c)): ?><a class="edit" title="Télécharger le contrat PDF" href="contrat.php?id=<?= (int) $c['id_commande'] ?>"><?= matIcon('pdf') ?><span>Contrat</span></a><?php endif; ?>
                           <?php if ($cc->peutAnnuler($c)): ?>
-                          <form method="post" action="annuler.php" data-confirm="Annuler votre réservation de <?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> » ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
+                          <form method="post" action="annuler.php" data-confirm="Annuler votre réservation de <?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> » ? Vos points bloqués vous seront rendus." data-confirm-label="Annuler la réservation">
                             <?= csrfField() ?>
                             <input type="hidden" name="id" value="<?= (int) $c['id_commande'] ?>">
                             <button type="submit" class="delete" title="Annuler la réservation"><?= matIcon('x') ?><span>Annuler</span></button>

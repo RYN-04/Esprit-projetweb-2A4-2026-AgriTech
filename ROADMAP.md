@@ -122,6 +122,12 @@ CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 Use
 | RM24 | Verification of a QR code: valid, real but different details, cancelled / refused deal, or fake. A contract whose amount, quantity, type or date differs from the database is fake | JS (reading) + PHP |
 | RM25 | A listing with at least one contract (purchase, accepted or finished reservation) cannot be deleted, by its owner or the admin: its orders would be deleted and genuine contracts reported as fake. To withdraw it, archive it (RM26). For the same reason the admin cannot delete a user who has a contract as buyer or seller: archive the account instead | PHP |
 | RM26 | Archiving: an archived listing (`Materiel.archive`) leaves the shop, the lists and the counters, and cannot be ordered or edited until it is restored. An archived account (`User.archive`) is disabled and hidden from the users list; once restored it stays disabled until the admin enables it. Orders and contracts are kept and stay valid | PHP |
+| RM27 | Balance in points: 1 point = 1 TND, 1 € = 3 points. A top-up is a whole number of euros from 5 to 10 000, paid on Stripe (test mode only) | JS + PHP |
+| RM28 | Points are credited only after reading the payment from Stripe (paid, right amount, currency and reference), and only once per top-up | PHP + SQL lock |
+| RM29 | An order must be covered by the balance; the balance can never be negative. If the seller changed the price meanwhile, the buyer must confirm again | JS + PHP + SQL |
+| RM30 | A purchase pays the seller at once; a reservation holds the points and pays the seller when the material is returned. AgriTech keeps 5 % | PHP (transaction) |
+| RM31 | A refused or cancelled reservation gives all the held points back. A reservation the seller never answered can be cancelled even after its date. Orders older than the balance move no points | PHP (transaction) |
+| RM32 | An account with a history of points, or with a reservation holding points, cannot be deleted: archive it | PHP |
 
 ## 8. Batches (one commit + push each)
 
@@ -140,3 +146,4 @@ CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 Use
 - [x] **S7 — Docs** — README, ARCHITECTURE, PROJECT, `docs/tests-materiel.md`, `docs/guide-tests-materiel.md`.
   `docs(materiel): document the shop`
 - [x] **S8 — QR codes, contracts, archiving** — `QrMaterielController`, QR generator without library, PNG export, PDF contracts, `verifier.php` (jsQR 1.4.0, Apache 2.0, in `Views/assets/vendor/jsqr`), archiving instead of deletion when there are contracts (RM21–RM26); `migration_qr_contrats.sql`, `seed.sql` and docs updated.
+- [x] **S9 — Balance and Stripe** — `StripeController`, `SoldeController`, « Mon solde », top-up, webhook, admin « Paiements » (RM27–RM32); `migration_solde.sql`, `seed.sql`, `docs/stripe.md`.

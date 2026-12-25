@@ -12,7 +12,7 @@ Each test gives the **steps** and the **expected result**. The short checklist v
 ### 0.1 Database
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
 2. Fresh database: in phpMyAdmin → **Import** → `schema.sql`, then `seed.sql`.
-   Existing database: import only `migration_materiel.sql` then `migration_boutique.sql`, `migration_reservations.sql` and `migration_qr_contrats.sql` (and any other `migration_*.sql` you have not imported yet).
+   Existing database: import only `migration_materiel.sql` then `migration_boutique.sql`, `migration_reservations.sql`, `migration_qr_contrats.sql` and `migration_solde.sql` (and any other `migration_*.sql` you have not imported yet).
 3. Check in phpMyAdmin: `Materiel` has `date_acquisition`, `prix`, `quantite`, `mode_offre`, `seuil_alerte`, `code_qr`, `archive`; tables `CommandeMateriel` and `NotificationMateriel` exist.
 
 ### 0.2 Accounts
@@ -48,8 +48,8 @@ Tip: use a normal window for the admin and a **private window** for the farmer, 
 |---|---|---|
 | 1.1 | As admin, open the dashboard and click **Gestion du matériel agricole** in the sidebar | Admin listings page opens inside the Back Office layout (sidebar, top bar, olive theme). The sidebar entry is highlighted |
 | 1.2 | Click the **Annonces** / **Commandes** / **Catégories** tabs | Switch between the three admin pages |
-| 1.3 | Click **Mes annonces** / **Voir la boutique** in the top bar | Opens the Front Office: the admin has the same 5 tabs as a farmer (Boutique · Mes annonces · Mes commandes · Vérifier un QR code · Notifications) |
-| 1.4 | As farmer, click **Matériel agricole** in the top navbar | The shop opens with the green & gold theme and the tabs **Boutique · Mes annonces · Mes commandes · Vérifier un QR code · Notifications** |
+| 1.3 | Click **Mes annonces** / **Voir la boutique** in the top bar | Opens the Front Office: the admin has the same 6 tabs as a farmer (Boutique · Mes annonces · Mes commandes · Mon solde · Vérifier un QR code · Notifications) |
+| 1.4 | As farmer, click **Matériel agricole** in the top navbar | The shop opens with the green & gold theme and the tabs **Boutique · Mes annonces · Mes commandes · Mon solde · Vérifier un QR code · Notifications** |
 | 1.5 | As farmer with unread notifications | A red number on the navbar link « Matériel agricole » and on the **Notifications** tab |
 
 ---
@@ -289,7 +289,7 @@ Seed situation: Sami's Semoir is at **0** (reserved by Leila), Leila's Pulvéris
 |---|---|
 | **Acheter** on « Pulvérisateur porté 400 L » | Order page: summary (price, seller, stock « 4 en stock · bas », mode), only the **Acheter** choice, quantity max 4, no date field, total `1 900,00 TND` |
 | Type quantity `4` | The total becomes `7 600,00 TND` live |
-| **Confirmer** | « Achat confirmé. Le vendeur a été prévenu. Votre contrat PDF est disponible… » in **Mes commandes**; the Pulvérisateur shows « Rupture » in the shop |
+| **Confirmer** | « Achat payé avec votre solde. Le vendeur a été prévenu. Votre contrat PDF est disponible… » in **Mes commandes**; the Pulvérisateur shows « Rupture » in the shop |
 | Log in as **Leila** → **Notifications** | « Commande · Sami Ben Ali a acheté 4 × « Pulvérisateur porté 400 L ». » and « Rupture · … n'est plus disponible (0 en stock) »; red badge on the navbar and the tab |
 | As Leila → **Mes commandes** → **Commandes reçues** | The sale with Sami as buyer; counters Ventes / Montant updated |
 
@@ -396,6 +396,25 @@ Seed situation: 5 contracts (Sami bought from Leila ×2 and from Nadia; Sami's a
 | **Restaurer** | « Annonce restaurée… »; back in the shop. Refused if an active listing has the same name in the same category |
 | As admin → **Utilisateurs**: Leila → **Archiver** → confirm | « Compte archivé… »; Leila is logged out and cannot log in, her listings leave the shop, her contracts are still valid |
 | Status filter = **Archivé** → **Restaurer**, then **Activer** | The account is restored but still disabled until **Activer** is clicked; then Leila can log in |
+
+---
+
+## 4quinquies. Balance and Stripe — RM27 to RM32
+
+Setup: [`stripe.md`](stripe.md). Seed balances: Sami 19 130 points (+ 98 000 held for Leila's tractor), Leila 7 387,50 points (+ 1 200 held for Sami's Semoir), admin 0.
+
+| Steps | Expected |
+|---|---|
+| As **Sami** → **Mon solde** | Balance, held points, top-up form, history; the balance is also in the navbar |
+| Amount `4`, `5.5` or empty → **Payer avec Stripe** | « Le montant doit être un nombre entier entre 5 et 10000 € » (JS, then PHP) |
+| **50 €** → pay on Stripe with a test card | Back on **Mon solde**: « Paiement confirmé », +150 points; refresh the page: not credited again |
+| Open a payment, then go back from the Stripe page | « Recharge annulée : aucun montant n'a été débité. » |
+| Buy **1** « Pulvérisateur porté 400 L » (1 900) | Sami −1 900; Leila +1 805 (5 % commission); order « Payé » |
+| As **admin** (0 point), order anything | « Solde insuffisant : il vous manque … points. » and a **Recharger** link with the right amount |
+| As Sami → **Commandes reçues** → **Refuser** Leila's Semoir reservation | Leila gets 1 200 points back; order « Remboursé » |
+| As Leila → **Commandes reçues** → tractor → **Rendu** | Leila receives 93 100 points (98 000 − 5 %) |
+| As admin → **Paiements** | Euros paid, balances, held points, commissions, everybody's history with search and filter |
+| As admin, try to delete a user who has a history of points | Only **Archiver** is offered |
 
 ---
 

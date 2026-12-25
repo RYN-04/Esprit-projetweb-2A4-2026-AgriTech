@@ -24,6 +24,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 ### Front Office (farmer — green & gold theme)
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
 - 🚜 **Matériel agricole — shop between farmers**: each farmer publishes listings (price, stock, mode: sale / reservation / both, low-stock threshold) and buys or reserves the other farmers' equipment. An order lowers the stock in a transaction (no overselling); a reservation waits for the seller, who accepts or refuses it and marks the material as returned after the date (refused, cancelled and returned reservations give the stock back). The owner is notified of each order, of low stock and of out-of-stock (badge on the navbar). Tabs: Boutique · Mes annonces · Mes commandes · Notifications Each listing has a **QR code** (PNG download for its owner and the admin), each purchase or accepted reservation has a **PDF contract** with a QR code, and « Vérifier un QR code » (camera, picture or typed code) tells whether a listing or a contract is real, cancelled or fake. A listing or an account that has contracts cannot be deleted: it is **archived** and can be restored.
+- 💳 **Balance in points (Stripe, test mode)**: users top up by card (1 € = 3 points, 1 point = 1 TND) and pay purchases and reservations with their points. A purchase pays the seller at once; a reservation holds the points, refunds them if it is refused or cancelled, and pays the seller when the material is returned (5 % commission). Setup: [`docs/stripe.md`](docs/stripe.md)
 - ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
 - 💬 **Forum agricole**: publications (with image) and comments
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
@@ -95,6 +96,7 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
    - `migration_reservations.sql` — reservation life cycle (statuses `refusee`, `terminee`; notifications `confirmation`, `refus`, `retour`) — import after `migration_boutique.sql`
    - `migration_qr_contrats.sql` — QR codes: `Materiel.code_qr`, `CommandeMateriel.code_qr`; archiving: `Materiel.archive`, `User.archive` (import after `migration_reservations.sql`)
+   - `migration_solde.sql` — balance in points: `User.solde`, `CommandeMateriel.paiement` / `commission`, tables `RechargeStripe`, `MouvementSolde` (import after `migration_qr_contrats.sql`)
    - `migration_boutique.sql` — shop: `Materiel.prix / quantite / mode_offre / seuil_alerte`, tables `CommandeMateriel`, `NotificationMateriel` (import after `migration_materiel.sql`)
 
 ## ⚙️ Configuration
@@ -109,6 +111,8 @@ The database connection is in [`config.php`](config.php) (`config::getConnexion(
 | Password | _(empty)_ |
 
 If your MySQL setup differs, edit these values locally and do not commit them.
+
+**Stripe** (card top-ups): the test key is in `stripe.php`, shared by the whole team, so there is nothing to configure. This repository is public: only ever put a **test** key there (`sk_test_…`), never a live one — see [`docs/stripe.md`](docs/stripe.md).
 
 ## ▶️ Running
 
@@ -129,8 +133,8 @@ Created by `seed.sql` (local test values only; passwords are stored hashed with 
 | Role | Email | Password | Notes |
 |---|---|---|---|
 | Admin | `admin@agritech.tn` | `Admin1234` | Back Office (moderation); in the Front Office also a shop user with 1 listing (« Chariot de récolte ») |
-| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 listings (1 broken, 1 out of stock because Leila reserved it), bought 2 sprayers and a tiller from Leila and a spreader from Nadia (PDF contracts), 2 unread notifications; a private energy source, energy records |
-| Farmer | `leila@agritech.tn` | `Farmer1234` | 5 active listings (1 under repair, 1 at its low-stock threshold) and 1 archived (« Motoculteur 7 CV »), a running reservation, 2 unread notifications; energy records |
+| Farmer | `sami@agritech.tn` | `Farmer1234` | 5 listings (1 broken, 1 out of stock because Leila reserved it), bought 2 sprayers and a tiller from Leila and a spreader from Nadia (PDF contracts), 2 unread notifications, 19 130 points (98 000 more held for a tractor); a private energy source, energy records |
+| Farmer | `leila@agritech.tn` | `Farmer1234` | 5 active listings (1 under repair, 1 at its low-stock threshold) and 1 archived (« Motoculteur 7 CV »), a running reservation, 2 unread notifications, 7 387,50 points; energy records |
 | Farmer (inactive) | `karim@agritech.tn` | `Farmer1234` | Status `inactif`: login is refused; has a pending account-closing request (dashboard notification) |
 | Farmer (archived) | `nadia@agritech.tn` | `Farmer1234` | Archived account: login is refused; listed with the « Archivé » filter; her sale to Sami still has a valid contract |
 

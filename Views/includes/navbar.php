@@ -22,9 +22,12 @@ $logoBase = $basePath ?? '';
 // Cloche de notifications (tout utilisateur connecté) : nombre de non lues + 6 dernières notifications.
 // Si la table n'existe pas encore (migration non importée), la cloche reste simplement vide.
 $navUnread = 0;
+$navSolde = null; // solde en points (null si la migration n'est pas importée : rien n'est affiché)
 $navNotifs = [];
 if (isset($_SESSION['id_user'])) {
     require_once __DIR__ . '/../../Controllers/NotificationMaterielController.php';
+    require_once __DIR__ . '/../../Controllers/SoldeController.php';
+    $navSolde = (new SoldeController())->getSolde((int) $_SESSION['id_user']);
     $navNotifController = new NotificationMaterielController();
     $navUnread = $navNotifController->countUnread((int) $_SESSION['id_user']);
     try {
@@ -62,6 +65,7 @@ if (isset($_SESSION['id_user'])) {
         ['Forum',                   'Forum',                ['forum', 'publication', 'publications'],               ['forum', 'posts'],                        'forum/forum.php'],
         ['Plantes',                 'Plants',               ['plante', 'plantes', 'traitement', 'traitements'],     ['plant', 'plants', 'treatment', 'treatments'], 'plantes/plantes.php'],
         ['Notifications',           'Notifications',        ['notification', 'notifications'],                      ['notification', 'notifications'],         'materiel/notifications.php'],
+        ['Mon solde',               'My balance',           ['solde', 'mon solde', 'points', 'recharger'],          ['balance', 'my balance', 'points', 'top up'], 'materiel/solde.php'],
         ['Mon profil',              'My profile',           ['profil', 'mon profil', 'mon compte'],                 ['profile', 'my profile', 'my account', 'account'], 'profile.php'],
     ];
     foreach ($voicePages as [$labelFr, $labelEn, $wordsFr, $wordsEn, $entry]) {
@@ -87,6 +91,9 @@ $voiceJson = json_encode(array_map(fn ($c) => [
   <div class="bar">
   <a class="brand" href="<?= $homeHref ?>"><img class="brand-logo" src="<?= $logoBase ?>assets/img/logo.png" alt="" width="36" height="36"><span>AgriTech</span></a>
   <?php if (isset($_SESSION['id_user'])): ?>
+    <?php if ($navSolde !== null): ?>
+      <a class="nav-solde" href="<?= $logoBase ?>materiel/solde.php" title="Mon solde" aria-label="Mon solde : <?= number_format($navSolde, 2, ',', ' ') ?> points"><?= number_format(floor($navSolde), 0, ',', ' ') ?> pts</a>
+    <?php endif; ?>
     <details class="notif-menu">
       <summary aria-label="Notifications<?= $navUnread > 0 ? ' (' . $navUnread . ' non lue' . ($navUnread > 1 ? 's' : '') . ')' : '' ?>" title="Notifications">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>

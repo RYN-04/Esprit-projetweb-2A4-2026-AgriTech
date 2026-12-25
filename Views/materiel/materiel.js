@@ -1,6 +1,6 @@
 // AgriTech — contrôles de saisie du module Matériel (mêmes règles que MaterielController.php,
 // CategorieMaterielController.php et CommandeMaterielController.php).
-// Formulaires : <form data-materiel-form="categorie|materiel|commande|filtre" novalidate>.
+// Formulaires : <form data-materiel-form="categorie|materiel|commande|recharge|filtre" novalidate>.
 // Si une erreur est trouvée, le formulaire n'est PAS envoyé. Le contrôle PHP reste obligatoire
 // (unicité des noms et existence en base sont vérifiées par PHP uniquement).
 
@@ -29,6 +29,9 @@
     var n = Number(raw);
     return (n >= min && n <= max) ? n : null;
   }
+
+  var FORMAT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function formatNombre(n) { return FORMAT.format(n).replace(/[\u00a0\u202f]/g, ' '); }
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -127,6 +130,12 @@
         errors.quantite = 'La quantité doit être un nombre entier entre 1 et ' + stock + ' (stock disponible).';
       }
 
+      // solde en points (PHP vérifie de nouveau au moment de payer)
+      var manque = (Number(form.dataset.prix) || 0) * Number(valueOf(form, 'quantite')) - (Number(form.dataset.solde) || 0);
+      if (!errors.quantite && manque >= 0.005) {
+        errors.quantite = 'Solde insuffisant : il vous manque ' + formatNombre(manque) + ' points.';
+      }
+
       if (type === 'reservation') {
         var dInput = form.elements.date_reservation;
         var date = valueOf(form, 'date_reservation');
@@ -141,6 +150,12 @@
         }
       }
       return errors;
+    },
+
+    recharge: function (form) {
+      var min = Number(form.dataset.min), max = Number(form.dataset.max);
+      var euros = parseEntier(valueOf(form, 'euros'), min, max);
+      return euros === null ? { euros: 'Le montant doit être un nombre entier entre ' + min + ' et ' + max + ' €.' } : {};
     },
 
     filtre: function (form) {
@@ -430,7 +445,8 @@
     var prix = Number(form.dataset.prix) || 0;
     var dateField = form.querySelector('[data-reservation-only]');
     var total = form.querySelector('[data-total]');
-    var format = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var solde = Number(form.dataset.solde) || 0;
+    var boite = form.querySelector('[data-solde-box]');
 
     function typeChoisi() {
       var checked = form.querySelector('input[name="type_commande"]:checked');
@@ -439,16 +455,42 @@
     function update() {
       if (dateField) { dateField.classList.toggle('mat-hidden', typeChoisi() !== 'reservation'); }
       var q = parseInt(form.elements.quantite.value, 10);
-      if (total) { total.textContent = format.format(prix * (q > 0 ? q : 0)).replace(/ | /g, ' ') + ' TND'; }
+      var montant = prix * (q > 0 ? q : 0);
+      if (total) { total.textContent = formatNombre(montant) + ' TND'; }
+      if (boite) { boite.classList.toggle('is-low', montant - solde >= 0.005); }
     }
     form.addEventListener('change', update);
     form.elements.quantite.addEventListener('input', update);
     update();
   }
 
+  // Recharge : les boutons 20 / 50 / 100 / 500 € remplissent le montant, les points suivent
+  function initRecharge() {
+    var form = document.querySelector('form[data-materiel-form="recharge"]');
+    if (!form) { return; }
+    var champ = form.elements.euros;
+    var points = form.querySelector('[data-points]');
+    var boutons = form.querySelectorAll('[data-euros]');
+    function update() {
+      var euros = parseEntier(champ.value.trim(), Number(form.dataset.min), Number(form.dataset.max));
+      points.textContent = euros === null ? '—' : formatNombre(euros * Number(form.dataset.taux)) + ' points';
+      boutons.forEach(function (b) { b.classList.toggle('active', b.dataset.euros === champ.value.trim()); });
+    }
+    boutons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        champ.value = b.dataset.euros;
+        champ.dispatchEvent(new Event('change', { bubbles: true }));
+        update();
+      });
+    });
+    champ.addEventListener('input', update);
+    update();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('select[data-searchable]').forEach(makeCombo);
     initCommande();
+    initRecharge();
     initAddPanel();
     initCounters();
     initAutoFilters();

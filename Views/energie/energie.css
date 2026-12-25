@@ -167,3 +167,16 @@ table.en-table tr:not(:first-child):hover td { background: var(--light, #e8f5e9)
   .en-head, .en-tabs, .en-filters, .en-card, .en-table-wrap, .alert, .en-total, table.en-table tr, .js-autre { animation: none !important; }
   .en-total, .en-head .button, .en-tabs a { transition: none; }
 }
+
+/* limite mensuelle : vert < 50 %, orange < 80 %, rouge >= 80 % */
+.en-limit { --niveau: var(--border); background: var(--surface, #fff); border: 2px solid var(--niveau); border-radius: 16px; padding: 18px 20px; margin-bottom: 20px; }
+.en-limit.vert { --niveau: #2e7d32; }
+.en-limit.orange { --niveau: #ef6c00; }
+.en-limit.rouge { --niveau: #c62828; }
+.en-limit h2 { font-size: 1.05rem; color: var(--dark); margin-bottom: 6px; }
+.en-bar { height: 12px; border-radius: 999px; background: var(--bg); overflow: hidden; margin: 10px 0; }
+.en-bar div { height: 100%; background: var(--niveau); }
+.en-warn { font-weight: 700; color: var(--niveau); }
+.en-limit-form { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.en-limit-form input { flex: 1 1 200px; max-width: 300px; margin: 0; padding: 10px 14px; border-radius: 10px; }
+.en-limit-form button { width: auto; margin: 0; padding: 10px 22px; }

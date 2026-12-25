@@ -451,6 +451,71 @@ class EnergieController
     }
 
     // ===============================================================
+    // Limite mensuelle de consommation
+    // ===============================================================
+
+    // null = aucune limite (ou table pas encore importée)
+    public function getLimite(int $idUser): ?float
+    {
+        try {
+            $query = config::getConnexion()->prepare('SELECT limite FROM Limite_Energie WHERE id_user = :moi');
+            $query->execute(['moi' => $idUser]);
+            $value = $query->fetchColumn();
+            return $value === false ? null : (float) $value;
+        } catch (PDOException $e) {
+            error_log('AgriTech - limite energie : ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    // $limite = null : supprime la limite
+    public function setLimite(int $idUser, ?float $limite): bool
+    {
+        try {
+            $db = config::getConnexion();
+            if ($limite === null) {
+                $db->prepare('DELETE FROM Limite_Energie WHERE id_user = :moi')->execute(['moi' => $idUser]);
+            } else {
+                $db->prepare('REPLACE INTO Limite_Energie (id_user, limite) VALUES (:moi, :limite)')
+                   ->execute(['moi' => $idUser, 'limite' => number_format($limite, 2, '.', '')]);
+            }
+            return true;
+        } catch (PDOException $e) {
+            error_log('AgriTech - limite energie : ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    // État du mois en cours : null si aucune limite
+    public function getEtatLimite(int $idUser): ?array
+    {
+        $limite = $this->getLimite($idUser);
+        if ($limite === null || $limite <= 0) {
+            return null;
+        }
+        $total = $this->getTotals($idUser, ['date_debut' => date('Y-m-01'), 'date_fin' => date('Y-m-t')])['consommation'];
+        $pct = round($total / $limite * 100, 2);
+        $couleur = $pct >= 80 ? 'rouge' : ($pct >= 50 ? 'orange' : 'vert');
+        return ['limite' => $limite, 'total' => $total, 'pct' => $pct, 'couleur' => $couleur];
+    }
+
+    // Notification quand un enregistrement fait franchir 80 % ou 100 %
+    public function alerterLimite(int $idUser, ?array $avant): void
+    {
+        $apres = $this->getEtatLimite($idUser);
+        if ($apres === null) {
+            return;
+        }
+        $ancien = $avant['pct'] ?? 0;
+        foreach ([100, 80] as $seuil) {
+            if ($ancien < $seuil && $apres['pct'] >= $seuil) {
+                $this->notifyUser($idUser, "Attention : vous avez atteint $seuil % de votre limite mensuelle de consommation.");
+                return;
+            }
+        }
+    }
+
+    // ===============================================================
     // Notifications (table NotificationMateriel, type « energie »)
     // Un souci de notification ne doit jamais bloquer l'action principale : on log et on continue.
     // ===============================================================

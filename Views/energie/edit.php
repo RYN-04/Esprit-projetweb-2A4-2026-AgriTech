@@ -40,6 +40,7 @@ if ($isPost) {
     } else {
         $errors = $controller->validateRecord($me, $values['type_operation'], (int) $values['id_energie'], $values['quantite'], $values['date_operation']);
         if (count($errors) === 0) {
+            $avant = $controller->getEtatLimite($me);
             $done = $controller->updateRecord(new ProductionConsommation(
                 $id,
                 $me,
@@ -48,6 +49,7 @@ if ($isPost) {
                 (float) $controller->parseQuantite($values['quantite']),
                 $values['date_operation']
             ), $id, $me);
+            $controller->alerterLimite($me, $avant);
             header('Location: installations.php?' . ($done ? 'ok=modifie' : 'erreur=introuvable'));
             exit;
         }

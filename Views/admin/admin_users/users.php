@@ -45,6 +45,7 @@ if (isset($_GET['erreur'])) {
     if ($_GET['erreur'] === 'self')        { $erreur = 'Vous ne pouvez pas supprimer votre propre compte.'; }
     if ($_GET['erreur'] === 'contrats')    { $erreur = 'Impossible de supprimer cet utilisateur : des contrats de matériel sont liés à son compte et doivent rester vérifiables. Archivez plutôt son compte.'; }
     if ($_GET['erreur'] === 'archive')     { $erreur = 'Ce compte est archivé : restaurez-le d\'abord.'; }
+    if ($_GET['erreur'] === 'points')      { $erreur = 'Impossible de supprimer cet utilisateur : son compte a un solde ou un historique de points. Archivez plutôt son compte.'; }
     if ($_GET['erreur'] === 'self_archive') { $erreur = 'Vous ne pouvez pas archiver votre propre compte.'; }
     if ($_GET['erreur'] === 'introuvable') { $erreur = 'Utilisateur introuvable.'; }
     if ($_GET['erreur'] === 'csrf')        { $erreur = 'Requête invalide. Rechargez la page et réessayez.'; }
@@ -150,7 +151,7 @@ function e($texte)
                           <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">
                           <button type="submit" class="edit"><?= $u['statut'] === 'actif' ? 'Désactiver' : 'Activer' ?></button>
                         </form>
-                        <?php if ((int) $u['nb_contrats'] > 0) { // pas de suppression : archivage a la place ?>
+                        <?php if ((int) $u['nb_contrats'] > 0 || (int) $u['a_des_points'] === 1) { // pas de suppression : archivage a la place ?>
                         <form method="post" action="archiver.php" data-confirm="Archiver le compte de <?= e($u['prenom'] . ' ' . $u['nom']) ?> ? Il ne pourra plus se connecter et ses annonces seront cachées. Ses contrats restent valides et vous pourrez le restaurer." data-confirm-label="Archiver">
                           <?= csrfField() ?>
                           <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">

@@ -18,7 +18,7 @@ $stats = $cc->getStats();
 $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statut'] !== '';
 
 [$message, $erreur] = matFlash(
-    ['annulee' => "Réservation annulée : le stock a été rendu et l'acheteur comme le vendeur ont été prévenus."],
+    ['annulee' => "Réservation annulée : le stock a été rendu, les points remboursés, et l'acheteur comme le vendeur ont été prévenus."],
     [
         'introuvable' => 'Commande introuvable.',
         'impossible'  => 'Seule une réservation en attente ou confirmée peut être annulée.',
@@ -125,14 +125,14 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
                       <td data-label="Vendeur"><?= e($c['prenom_proprietaire'] . ' ' . $c['nom_proprietaire']) ?></td>
                       <td data-label="Type"><span class="mat-mode <?= $c['type_commande'] === 'achat' ? 'vente' : 'reservation' ?>"><?= e(CommandeMaterielController::TYPES[$c['type_commande']]) ?></span></td>
                       <td class="num" data-label="Montant"><strong><?= e(matPrix($c['montant'])) ?></strong><small class="mat-block"><?= (int) $c['quantite'] ?> × <?= e(matPrix($c['prix_unitaire'])) ?></small></td>
-                      <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
+                      <td data-label="Statut"><span><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span><?php if (isset(CommandeMaterielController::PAIEMENTS[$c['paiement']])): ?><small class="mat-block mat-paiement <?= e($c['paiement']) ?>"><?= e(CommandeMaterielController::PAIEMENTS[$c['paiement']]) ?></small><?php endif; ?></span></td>
                       <td class="mat-cell-actions">
                         <?php $annulable = $c['type_commande'] === 'reservation' && in_array($c['statut'], CommandeMaterielController::STATUTS_ACTIFS, true); ?>
                         <?php if ($annulable || $cc->aContrat($c)): ?>
                           <div class="mat-actions">
                             <?php if ($cc->aContrat($c)): ?><a class="edit" title="Télécharger le contrat PDF" href="../../materiel/contrat.php?id=<?= (int) $c['id_commande'] ?>"><?= matIcon('pdf') ?><span>Contrat</span></a><?php endif; ?>
                             <?php if ($annulable): ?>
-                            <form method="post" action="commande_annuler.php" data-confirm="Annuler la réservation de <?= e($c['prenom_acheteur'] . ' ' . $c['nom_acheteur']) ?> (<?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> ») ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
+                            <form method="post" action="commande_annuler.php" data-confirm="Annuler la réservation de <?= e($c['prenom_acheteur'] . ' ' . $c['nom_acheteur']) ?> (<?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> ») ? Le stock sera rendu au vendeur et les points à l'acheteur." data-confirm-label="Annuler la réservation">
                               <?= csrfField() ?>
                               <input type="hidden" name="id" value="<?= (int) $c['id_commande'] ?>">
                               <button type="submit" class="delete" title="Annuler la réservation"><?= matIcon('x') ?><span>Annuler</span></button>

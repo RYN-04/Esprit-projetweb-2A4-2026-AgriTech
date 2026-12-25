@@ -55,6 +55,7 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     ├── materiel/                    ✅  Matériel shop (farmer): materiel.php (shop), commander.php (buy / reserve),
     │                                    mes_materiels.php (my listings + add), edit.php, delete.php, commandes.php,
     │                                    annuler.php, notifications.php, notif_action.php, archiver.php,
+    │                                    solde.php, recharge.php, recharge_retour.php, stripe_webhook.php (Stripe),
     │                                    qr.php, qr_export.php (PNG), contrat.php (PDF), verifier.php + qr.js (scan),
     │                                    includes/{init,helpers,tabs,form,filters,table,qr_card,QrCode,ContratPdf}.php, materiel.css, materiel.js
     ├── energie/installations.php    🕓
@@ -68,7 +69,7 @@ AgriTech/                          (served by XAMPP at http://localhost/web/Agri
     ├── admin/admin_users/           ✅  user management (admin): users, add, edit, delete, statut, archiver
     ├── admin/admin_materiel/        ✅  Matériel (admin): materiels, materiel_edit, materiel_delete, commandes,
     │                                    commande_annuler, categories, categorie_edit, categorie_delete,
-    │                                    materiel_qr, materiel_archiver, export (PDF / Excel)
+    │                                    materiel_qr, materiel_archiver, soldes, export (PDF / Excel)
     └── admin/admin_plantes/         ✅  Plantes (admin): plantes, plante_edit, plante_delete,
                                          traitements, traitement_edit, traitement_delete
 ```
@@ -169,11 +170,13 @@ InnoDB, `utf8mb4`, `INT UNSIGNED AUTO_INCREMENT` primary keys. `ON DELETE CASCAD
 
 | Table | Columns (PK / FK) |
 |---|---|
-| **User** | `id_user` PK, `nom`, `prenom`, `email` (unique), `password` (hash), `role` ENUM(`admin`,`agriculteur`), `statut` ENUM(`actif`,`inactif`, default `actif`), `archive` (0/1) — *`statut` added to the original diagram for enable/disable* |
+| **User** | `id_user` PK, `nom`, `prenom`, `email` (unique), `password` (hash), `role` ENUM(`admin`,`agriculteur`), `statut` ENUM(`actif`,`inactif`, default `actif`), `archive` (0/1), `solde` (points) — *`statut` added to the original diagram for enable/disable* |
 | **MissionDrone** | `id_mission` PK, `id_user` FK, `id_drone` FK, `date_mission`, `zone`, `statut` |
 | **Drone** | `id_drone` PK, `nom_drone`, `modele`, `etat` |
 | **Materiel** | `id_materiel` PK, `id_user` FK, `id_categorie` FK, `nom`, `etat` (whitelist), `date_acquisition`, `prix`, `quantite`, `mode_offre`, `seuil_alerte`, `code_qr` (unique, secret), `archive` (0/1) |
 | **CategorieMateriel** | `id_categorie` PK, `nom_categorie` (unique), `description` (nullable) |
+| **RechargeStripe** | `id_recharge` PK, `id_user` FK, `session_stripe` (unique), `montant_eur`, `points`, `statut`, `date_creation`, `date_paiement` |
+| **MouvementSolde** | `id_mouvement` PK, `id_user` FK, `id_commande` FK (nullable), `id_recharge` FK (nullable, unique), `type`, `montant`, `solde_apres`, `libelle`, `date_mouvement` |
 | **Production_Consommation** | `id_pc` PK, `id_user` FK, `id_energie` FK, `type_operation` ENUM(`Production`,`Consommation`), `quantite` DECIMAL(10,2) (kWh), `date_operation` |
 | **Energie** | `id_energie` PK, `id_user` FK (nullable: NULL = shared source created by an admin), `id_categorie` FK, `nom_energie`, `type` |
 | **Categorie_Energie** | `id_categorie` PK, `nom_categorie` (unique) |
@@ -222,7 +225,7 @@ Full diagram (PK, FK, 1-N and N-N relationships, data dictionary): [`docs/diagra
 
 ## 7bis. Matériel module — shop between farmers (detail)
 
-Entities: `CategorieMateriel` (1) ⟶ (N) `Materiel` (a listing: price, stock, mode, alert threshold) ⟶ (N) `CommandeMateriel` (purchase / reservation by another farmer), and `NotificationMateriel` (messages for the owner). Business rules RM1–RM26 are in `ROADMAP.md` §2 and §7; tests in `docs/tests-materiel.md` and `docs/guide-tests-materiel.md`.
+Entities: `CategorieMateriel` (1) ⟶ (N) `Materiel` (a listing: price, stock, mode, alert threshold) ⟶ (N) `CommandeMateriel` (purchase / reservation by another farmer), and `NotificationMateriel` (messages for the owner). Business rules RM1–RM32 are in `ROADMAP.md` §2 and §7; tests in `docs/tests-materiel.md` and `docs/guide-tests-materiel.md`.
 
 | Action | Page | Controller method | Allowed for |
 |---|---|---|---|
@@ -239,6 +242,9 @@ Entities: `CategorieMateriel` (1) ⟶ (N) `Materiel` (a listing: price, stock, m
 | QR code of a listing: page, PNG download (owner / admin) | `Views/materiel/qr.php`, `qr_export.php`, `Views/admin/admin_materiel/materiel_qr.php` (+ `Views/materiel/includes/QrCode.php`, `qr_card.php`) | `QrMaterielController::texteMateriel`, `detailsMateriel` | logged in (download: owner or `admin`) |
 | PDF contract of a purchase or an accepted reservation, with a QR code | `Views/materiel/contrat.php` (+ `includes/ContratPdf.php`, extends `PdfExport`) | `CommandeMaterielController::getCommandeById`, `aContrat`, `QrMaterielController::texteContrat` | buyer, seller or `admin` |
 | Verify a QR code (camera, picture read in the browser with `Views/assets/vendor/jsqr`, or typed code) | `Views/materiel/verifier.php`, `qr.js` | `QrMaterielController::validateContenu`, `verifier` | logged in |
+| Balance: top-up on Stripe Checkout, held points, history | `Views/materiel/solde.php`, `recharge.php`, `recharge_retour.php` | `SoldeController::creerRecharge`, `traiterSession`, `verifierEnAttente`, `listMouvements`; `StripeController::creerSession`, `lireSession` | logged in (own balance) |
+| Stripe webhook (no session, signed by Stripe) | `Views/materiel/stripe_webhook.php` | `StripeController::signatureValide`, `SoldeController::traiterSession` | Stripe |
+| Payments and points of everybody (read only), commissions | `Views/admin/admin_materiel/soldes.php` | `SoldeController::getStats`, `listMouvements` | `admin` |
 | Categories CRUD (unique name, delete refused if used, search, sort) | `Views/admin/admin_materiel/categories.php`, `categorie_edit.php`, `categorie_delete.php` | `CategorieMaterielController` | `admin` |
 
 Client validation: `Views/materiel/materiel.js` (`data-materiel-form="categorie|materiel|commande|filtre"`), same rules and messages as the Controllers.

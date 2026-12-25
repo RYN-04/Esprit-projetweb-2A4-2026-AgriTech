@@ -298,3 +298,9 @@ input[type="file"]::file-selector-button:hover { background: var(--primary); }
 }
 .notif-dropdown-list li.refus .notif-dot { background: #e53935; }
 .notif-dropdown-list li.confirmation .notif-dot, .notif-dropdown-list li.retour .notif-dot { background: #43a047; }
+
+/* solde en points dans la navbar */
+.nav-solde { order: 3; padding: 9px 13px; border-radius: 999px; font-size: .82rem; font-weight: 700; color: #fff; text-decoration: none; white-space: nowrap; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); transition: background .2s; }
+.nav-solde:hover { background: rgba(255, 255, 255, .18); }
+.nav-solde:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 1320px) { .nav-solde { order: 1; } }

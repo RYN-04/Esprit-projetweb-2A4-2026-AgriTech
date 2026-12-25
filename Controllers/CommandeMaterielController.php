@@ -6,6 +6,7 @@ require_once __DIR__ . '/../Models/CommandeMateriel.php';
 require_once __DIR__ . '/../Models/NotificationMateriel.php';
 require_once __DIR__ . '/MaterielController.php';
 require_once __DIR__ . '/NotificationMaterielController.php';
+require_once __DIR__ . '/SoldeController.php';
 
 // SQL queries + validation + business rules of the shop (RM10–RM16):
 // a farmer buys or reserves another farmer's material, the stock goes down in the same transaction
@@ -23,6 +24,8 @@ class CommandeMaterielController
         'refusee'   => 'Refusée',
         'annulee'   => 'Annulée',
     ];
+    // Points of the buyer (RM29-RM31): achat = paye at once; reservation = bloque, then paye (returned) or rembourse
+    public const PAIEMENTS = ['bloque' => 'Points bloqués', 'paye' => 'Payé', 'rembourse' => 'Remboursé'];
     // Reservations that still hold units of the stock
     public const STATUTS_ACTIFS = ['en_cours', 'confirmee'];
     public const RESERVATION_MAX_JOURS = 90; // RM14
@@ -78,6 +81,14 @@ class CommandeMaterielController
             $errors['quantite'] = 'La quantité doit être un nombre entier entre 1 et ' . $stock . ' (stock disponible).';
         }
 
+        // RM29: the balance must cover the whole order (checked again, atomically, in passerCommande)
+        if (!isset($errors['quantite'])) {
+            $manque = round((float) $materiel['prix'] * (int) $data['quantite'] - ((new SoldeController())->getSolde($idAcheteur) ?? 0), 2);
+            if ($manque > 0) {
+                $errors['quantite'] = 'Solde insuffisant : il vous manque ' . number_format($manque, 2, ',', ' ') . ' points.';
+            }
+        }
+
         // RM14: reservation date between today and today + 90 days
         if ($type === 'reservation') {
             $date = (string) ($data['date_reservation'] ?? '');
@@ -98,13 +109,19 @@ class CommandeMaterielController
     // Order (RM12, RM15) and cancellation (RM16)
     // ===============================================================
 
-    // Places the order in ONE transaction: lock the material row, check the stock again, lower it,
-    // insert the order, notify the owner. Returns 'ok', 'stock' (not enough left), 'indisponible' or 'introuvable'.
-    public function passerCommande(CommandeMateriel $commande): string
+    // Places the order in ONE transaction: lock the accounts and the material row, check the stock again, lower it,
+    // insert the order, move the points, notify the owner. $prixAffiche = unit price the buyer saw (null = not checked).
+    // Returns 'ok', 'stock' (not enough left), 'prix' (changed meanwhile), 'solde' (too low), 'indisponible' or 'introuvable'.
+    public function passerCommande(CommandeMateriel $commande, ?float $prixAffiche = null): string
     {
         $db = config::getConnexion();
+        $solde = new SoldeController();
+        $vendeur = $db->prepare('SELECT id_user FROM Materiel WHERE id_materiel = :id');
+        $vendeur->execute(['id' => $commande->getIdMateriel()]);
+        $idVendeur = (int) $vendeur->fetchColumn();
         $db->beginTransaction();
         try {
+            $solde->verrouiller($commande->getIdUser(), $idVendeur);
             // FOR UPDATE: a second buyer waits here until this order is finished, so the stock can never go negative
             $query = $db->prepare('SELECT m.*, u.statut AS statut_user FROM Materiel m JOIN User u ON u.id_user = m.id_user
                                    WHERE m.id_materiel = :id FOR UPDATE');
@@ -119,6 +136,11 @@ class CommandeMaterielController
             if (!$autorise || $materiel['statut_user'] !== 'actif' || (int) $materiel['id_user'] === $commande->getIdUser()) {
                 $db->rollBack();
                 return 'indisponible';
+            }
+            // The buyer pays the price they saw: if the seller just changed it, they must confirm again
+            if ($prixAffiche !== null && abs($prixAffiche - (float) $materiel['prix']) >= 0.005) {
+                $db->rollBack();
+                return 'prix';
             }
             $ancien = (int) $materiel['quantite'];
             if ($commande->getQuantite() > $ancien) {
@@ -136,8 +158,11 @@ class CommandeMaterielController
             // The price is copied from the listing at order time (never from the form)
             $commande->setPrixUnitaire((float) $materiel['prix']);
             $commande->setStatut($commande->getTypeCommande() === 'achat' ? 'confirmee' : 'en_cours');
-            $insert = $db->prepare('INSERT INTO CommandeMateriel (id_materiel, id_user, type_commande, quantite, prix_unitaire, date_reservation, statut)
-                                    VALUES (:materiel, :user, :type, :quantite, :prix, :date, :statut)');
+            $estAchat = $commande->getTypeCommande() === 'achat';
+            $total = round($commande->getPrixUnitaire() * $commande->getQuantite(), 2);
+            $commission = $estAchat ? SoldeController::commission($total) : 0.0;
+            $insert = $db->prepare('INSERT INTO CommandeMateriel (id_materiel, id_user, type_commande, quantite, prix_unitaire, date_reservation, statut, paiement, commission)
+                                    VALUES (:materiel, :user, :type, :quantite, :prix, :date, :statut, :paiement, :commission)');
             $insert->execute([
                 'materiel' => $commande->getIdMateriel(),
                 'user'     => $commande->getIdUser(),
@@ -146,7 +171,21 @@ class CommandeMaterielController
                 'prix'     => number_format($commande->getPrixUnitaire(), 2, '.', ''),
                 'date'     => $commande->getTypeCommande() === 'reservation' ? $commande->getDateReservation() : null,
                 'statut'   => $commande->getStatut(),
+                'paiement'   => $estAchat ? 'paye' : 'bloque',
+                'commission' => number_format($commission, 2, '.', ''),
             ]);
+            $idCommande = (int) $db->lastInsertId();
+
+            // RM29: the buyer pays now. Purchase: the seller receives the points at once; reservation: they are held.
+            $objet = $commande->getQuantite() . ' × « ' . $materiel['nom'] . ' »';
+            if (!$solde->mouvement($commande->getIdUser(), $estAchat ? 'achat' : 'reservation', -$total,
+                ($estAchat ? 'Achat de ' : 'Réservation de ') . $objet, $idCommande)) {
+                $db->rollBack();
+                return 'solde';
+            }
+            if ($estAchat) {
+                $this->payerVendeur($idCommande, (int) $materiel['id_user'], $total, $commission, 'Vente de ' . $objet);
+            }
 
             // RM15: notifications for the owner
             $nouveau = $ancien - $commande->getQuantite();
@@ -155,7 +194,7 @@ class CommandeMaterielController
             $nom = $materiel['nom'];
             $notif = new NotificationMaterielController();
             if ($commande->getTypeCommande() === 'achat') {
-                $texte = ' a acheté ' . $commande->getQuantite() . ' × « ' . $nom . ' ».';
+                $texte = ' a acheté ' . $commande->getQuantite() . ' × « ' . $nom . ' ». Vous recevez ' . number_format($total - $commission, 2, ',', ' ') . ' points.';
             } else {
                 $texte = ' demande à réserver ' . $commande->getQuantite() . ' × « ' . $nom . ' » pour le '
                        . date('d/m/Y', strtotime((string) $commande->getDateReservation())) . ' : acceptez ou refusez dans « Commandes reçues ».';
@@ -179,12 +218,51 @@ class CommandeMaterielController
         }
     }
 
-    // RM16: the buyer can cancel a reservation waiting or accepted, while its date is not passed.
+    // RM30: gives the points of an order to the seller, minus the commission. Inside the caller's transaction.
+    private function payerVendeur(int $idCommande, int $idVendeur, float $total, float $commission, string $libelle): void
+    {
+        $libelle .= ' (commission ' . SoldeController::COMMISSION_POURCENT . ' % : ' . number_format($commission, 2, ',', ' ') . ')';
+        if (!(new SoldeController())->mouvement($idVendeur, 'vente', $total - $commission, $libelle, $idCommande)) {
+            throw new RuntimeException('Paiement du vendeur impossible (commande ' . $idCommande . ')');
+        }
+    }
+
+    // RM31: gives the held points back to the buyer (refused or cancelled). Nothing to do for an order older than the balance.
+    // Returns the number of points refunded. $commande = the row locked by the caller's transaction.
+    private function rembourser(array $commande): float
+    {
+        if ($commande['paiement'] !== 'bloque') {
+            return 0.0;
+        }
+        $total = round((float) $commande['prix_unitaire'] * (int) $commande['quantite'], 2);
+        config::getConnexion()->prepare("UPDATE CommandeMateriel SET paiement = 'rembourse' WHERE id_commande = :id")
+            ->execute(['id' => (int) $commande['id_commande']]);
+        if (!(new SoldeController())->mouvement((int) $commande['id_user'], 'remboursement', $total,
+            'Remboursement : ' . (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' »', (int) $commande['id_commande'])) {
+            throw new RuntimeException('Remboursement impossible (commande ' . $commande['id_commande'] . ')');
+        }
+        return $total;
+    }
+
+    // Locks the buyer and the seller of an order before the order itself (same order as passerCommande)
+    private function verrouillerComptes(int $idCommande): void
+    {
+        $query = config::getConnexion()->prepare('SELECT c.id_user, m.id_user AS id_vendeur FROM CommandeMateriel c
+                                                  JOIN Materiel m ON m.id_materiel = c.id_materiel WHERE c.id_commande = :id');
+        $query->execute(['id' => $idCommande]);
+        $row = $query->fetch();
+        if ($row) {
+            (new SoldeController())->verrouiller((int) $row['id_user'], (int) $row['id_vendeur']);
+        }
+    }
+
+    // RM16: the buyer can cancel a reservation while its date is not passed. One that the seller never answered can
+    // be cancelled even later: otherwise the points of the buyer would stay blocked.
     public function peutAnnuler(array $commande): bool
     {
         return $commande['type_commande'] === 'reservation'
-            && in_array($commande['statut'], self::STATUTS_ACTIFS, true)
-            && (string) $commande['date_reservation'] >= date('Y-m-d');
+            && ($commande['statut'] === 'en_cours'
+                || ($commande['statut'] === 'confirmee' && (string) $commande['date_reservation'] >= date('Y-m-d')));
     }
 
     // RM19: the seller answers a waiting reservation (accept only while the date is not passed)
@@ -218,6 +296,7 @@ class CommandeMaterielController
         $db = config::getConnexion();
         $db->beginTransaction();
         try {
+            $this->verrouillerComptes($idCommande);
             $query = $db->prepare('SELECT c.*, m.nom AS nom_materiel FROM CommandeMateriel c
                                    JOIN Materiel m ON m.id_materiel = c.id_materiel
                                    WHERE c.id_commande = :id AND m.id_user = :vendeur FOR UPDATE');
@@ -244,9 +323,18 @@ class CommandeMaterielController
 
             $vendeur = $this->nomUtilisateur($idVendeur);
             $objet = (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' »';
+            $rembourse = $cible === 'refusee' ? $this->rembourser($commande) : 0.0;
+            if ($cible === 'terminee' && $commande['paiement'] === 'bloque') {
+                // RM30: the reservation is over, the held points go to the seller
+                $total = round((float) $commande['prix_unitaire'] * (int) $commande['quantite'], 2);
+                $commission = SoldeController::commission($total);
+                $db->prepare("UPDATE CommandeMateriel SET paiement = 'paye', commission = :c WHERE id_commande = :id")
+                   ->execute(['c' => number_format($commission, 2, '.', ''), 'id' => $idCommande]);
+                $this->payerVendeur($idCommande, $idVendeur, $total, $commission, 'Réservation terminée : ' . $objet);
+            }
             $messages = [
                 'confirmee' => ['confirmation', $vendeur . ' a accepté votre réservation de ' . $objet . ' pour le ' . date('d/m/Y', strtotime((string) $commande['date_reservation'])) . '. Votre contrat PDF est disponible dans « Mes commandes ».'],
-                'refusee'   => ['refus', $vendeur . ' a refusé votre réservation de ' . $objet . '.'],
+                'refusee'   => ['refus', $vendeur . ' a refusé votre réservation de ' . $objet . '.' . $this->texteRembourse($rembourse)],
                 'terminee'  => ['retour', $vendeur . ' a marqué comme rendu le matériel réservé : ' . $objet . '. Réservation terminée.'],
             ];
             (new NotificationMaterielController())->addNotification(new NotificationMateriel(
@@ -271,6 +359,7 @@ class CommandeMaterielController
         $db = config::getConnexion();
         $db->beginTransaction();
         try {
+            $this->verrouillerComptes($idCommande);
             $sql = 'SELECT c.*, m.nom AS nom_materiel, m.id_user AS id_proprietaire
                     FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
                     WHERE c.id_commande = :id';
@@ -298,13 +387,14 @@ class CommandeMaterielController
             $db->prepare('UPDATE Materiel SET quantite = quantite + :q WHERE id_materiel = :id')
                ->execute(['q' => (int) $commande['quantite'], 'id' => (int) $commande['id_materiel']]);
 
+            $rembourse = $this->rembourser($commande);
             $notif = new NotificationMaterielController();
             $qui = $idAcheteur === null ? "L'administrateur" : $this->nomUtilisateur((int) $commande['id_user']);
             $texte = ' a annulé la réservation de ' . (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' ». Le stock a été rendu.';
             $notif->addNotification(new NotificationMateriel(null, (int) $commande['id_proprietaire'], (int) $commande['id_materiel'], 'annulation', $qui . $texte));
             if ($idAcheteur === null) {
                 $notif->addNotification(new NotificationMateriel(null, (int) $commande['id_user'], (int) $commande['id_materiel'], 'annulation',
-                    "L'administrateur a annulé votre réservation de " . (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' ».'));
+                    "L'administrateur a annulé votre réservation de " . (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' ».' . $this->texteRembourse($rembourse)));
             }
 
             $db->commit();
@@ -315,6 +405,11 @@ class CommandeMaterielController
             }
             throw $e;
         }
+    }
+
+    private function texteRembourse(float $points): string
+    {
+        return $points > 0 ? ' ' . number_format($points, 2, ',', ' ') . ' points vous ont été rendus.' : '';
     }
 
     private function nomUtilisateur(int $idUser): string
@@ -330,7 +425,7 @@ class CommandeMaterielController
     // ===============================================================
 
     private const SELECT_LIST = 'SELECT c.id_commande, c.id_materiel, c.id_user, c.type_commande, c.quantite, c.prix_unitaire,
-                       (c.quantite * c.prix_unitaire) AS montant, c.date_commande, c.date_reservation, c.statut,
+                       (c.quantite * c.prix_unitaire) AS montant, c.date_commande, c.date_reservation, c.statut, c.paiement, c.commission,
                        m.nom AS nom_materiel, m.id_user AS id_proprietaire, cat.nom_categorie,
                        a.prenom AS prenom_acheteur, a.nom AS nom_acheteur, a.email AS email_acheteur,
                        p.prenom AS prenom_proprietaire, p.nom AS nom_proprietaire, p.email AS email_proprietaire

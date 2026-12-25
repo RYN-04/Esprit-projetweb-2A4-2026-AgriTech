@@ -49,6 +49,7 @@ class UserController
     // List users with optional search (nom / prénom / email), role filter, status filter and sort.
     // The sort column and direction come from a whitelist (never put user input in ORDER BY).
     // Archived accounts are hidden, except with $statut = 'archive'. nb_contrats: RM25 (contracts as buyer or seller).
+    // a_des_points: RM32 (history of points, or reservation holding points).
     public function listUsersFiltered(string $q, string $role, string $statut, string $sort, string $dir): array
     {
         $columns = ['nom' => 'nom', 'prenom' => 'prenom', 'email' => 'email', 'role' => 'role', 'statut' => 'statut'];
@@ -78,7 +79,10 @@ class UserController
 
         $sql = "SELECT id_user, nom, prenom, email, role, statut, archive,
                        (SELECT COUNT(*) FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
-                        WHERE (c.id_user = User.id_user OR m.id_user = User.id_user) AND c.statut IN ('confirmee', 'terminee')) AS nb_contrats
+                        WHERE (c.id_user = User.id_user OR m.id_user = User.id_user) AND c.statut IN ('confirmee', 'terminee')) AS nb_contrats,
+                       (EXISTS (SELECT 1 FROM MouvementSolde s WHERE s.id_user = User.id_user)
+                        OR EXISTS (SELECT 1 FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
+                                   WHERE c.paiement = 'bloque' AND m.id_user = User.id_user)) AS a_des_points
                 FROM User"
              . ' WHERE ' . implode(' AND ', $where)
              . ' ORDER BY ' . $orderBy;

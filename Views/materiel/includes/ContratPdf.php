@@ -78,11 +78,13 @@ class ContratPdf extends PdfExport
         $conditions = $achat ? [
             'Le vendeur cède à l\'acheteur le matériel décrit ci-dessus, au prix indiqué.',
             'L\'achat est définitif : il ne peut pas être annulé depuis AgriTech.',
-            'Le prix est celui de l\'annonce au moment de la commande.',
+            'Le prix est celui de l\'annonce au moment de la commande'
+                . ($c['paiement'] === 'paye' ? ', payé avec le solde AgriTech de l\'acheteur (1 point = 1 TND).' : '.'),
         ] : [
             'Le vendeur a accepté de réserver à l\'acheteur le matériel décrit ci-dessus, pour la date indiquée.',
             'L\'acheteur peut annuler la réservation dans AgriTech jusqu\'à cette date : le contrat n\'est alors plus valable.',
-            'Le matériel est rendu au vendeur, qui l\'indique dans AgriTech : la réservation est alors terminée.',
+            'Le matériel est rendu au vendeur, qui l\'indique dans AgriTech : la réservation est alors terminée'
+                . (in_array($c['paiement'], ['bloque', 'paye'], true) ? ' et le vendeur est payé.' : '.'),
         ];
         foreach ($conditions as $i => $condition) {
             $y -= 16;

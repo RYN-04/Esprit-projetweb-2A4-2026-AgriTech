@@ -41,6 +41,12 @@ if ((new CommandeMaterielController())->countContratsUtilisateur($id) > 0) {
     exit;
 }
 
+// Regle RM32 : un compte qui a des points (solde, historique, reservation bloquee) n'est pas supprime non plus
+if ((new SoldeController())->aDesPoints($id)) {
+    header('Location: users.php?erreur=points');
+    exit;
+}
+
 $controller->deleteUser($id);
 header('Location: users.php?ok=supprime');
 exit;

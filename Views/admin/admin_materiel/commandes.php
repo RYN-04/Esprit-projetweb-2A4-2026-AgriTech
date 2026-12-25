@@ -127,13 +127,17 @@ $hasFilters = $filters['q'] !== '' || $filters['type'] !== '' || $filters['statu
                       <td class="num" data-label="Montant"><strong><?= e(matPrix($c['montant'])) ?></strong><small class="mat-block"><?= (int) $c['quantite'] ?> × <?= e(matPrix($c['prix_unitaire'])) ?></small></td>
                       <td data-label="Statut"><span class="mat-statut <?= e($c['statut']) ?>"><?= e(CommandeMaterielController::STATUTS[$c['statut']]) ?></span></td>
                       <td class="mat-cell-actions">
-                        <?php if ($c['type_commande'] === 'reservation' && in_array($c['statut'], CommandeMaterielController::STATUTS_ACTIFS, true)): ?>
+                        <?php $annulable = $c['type_commande'] === 'reservation' && in_array($c['statut'], CommandeMaterielController::STATUTS_ACTIFS, true); ?>
+                        <?php if ($annulable || $cc->aContrat($c)): ?>
                           <div class="mat-actions">
+                            <?php if ($cc->aContrat($c)): ?><a class="edit" title="Télécharger le contrat PDF" href="../../materiel/contrat.php?id=<?= (int) $c['id_commande'] ?>"><?= matIcon('pdf') ?><span>Contrat</span></a><?php endif; ?>
+                            <?php if ($annulable): ?>
                             <form method="post" action="commande_annuler.php" data-confirm="Annuler la réservation de <?= e($c['prenom_acheteur'] . ' ' . $c['nom_acheteur']) ?> (<?= (int) $c['quantite'] ?> × « <?= e($c['nom_materiel']) ?> ») ? Le stock sera rendu au vendeur." data-confirm-label="Annuler la réservation">
                               <?= csrfField() ?>
                               <input type="hidden" name="id" value="<?= (int) $c['id_commande'] ?>">
                               <button type="submit" class="delete" title="Annuler la réservation"><?= matIcon('x') ?><span>Annuler</span></button>
                             </form>
+                            <?php endif; ?>
                           </div>
                         <?php endif; ?>
                       </td>

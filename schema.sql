@@ -1,7 +1,8 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
 -- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
--- migration_photo_demande.sql, migration_materiel.sql, migration_boutique.sql, migration_reservations.sql). Those files are only for a database
+-- migration_photo_demande.sql, migration_materiel.sql, migration_boutique.sql, migration_reservations.sql,
+-- migration_qr_contrats.sql). Those files are only for a database
 -- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
@@ -29,6 +30,7 @@ CREATE TABLE User (
   statut   ENUM('actif','inactif') NOT NULL DEFAULT 'actif' COMMENT 'inactif = cannot log in',
   photo    VARCHAR(255) NULL COMMENT 'profile picture file name (Views/uploads/avatars/), NULL = none',
   face_descriptor TEXT NULL COMMENT 'Face ID: JSON array of 128 numbers computed in the browser (no image stored), NULL = not enrolled',
+  archive  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = archived by the admin: hidden from the users list, always inactif',
   PRIMARY KEY (id_user),
   UNIQUE KEY uq_user_email (email)
 ) ENGINE=InnoDB;
@@ -92,7 +94,10 @@ CREATE TABLE Materiel (
   quantite         INT UNSIGNED  NOT NULL DEFAULT 1 COMMENT 'shop: stock, lowered by each purchase / reservation',
   mode_offre       ENUM('vente','reservation','vente_reservation') NOT NULL DEFAULT 'vente' COMMENT 'shop: what buyers can do',
   seuil_alerte     INT UNSIGNED  NOT NULL DEFAULT 2 COMMENT 'shop: owner notified when stock <= this value',
+  code_qr          CHAR(16) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'random secret code of the QR code, created on first use',
+  archive          TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = archived: hidden from the shop, contracts still valid',
   PRIMARY KEY (id_materiel),
+  UNIQUE KEY uq_materiel_code_qr (code_qr),
   KEY idx_materiel_user (id_user),
   KEY idx_materiel_cat (id_categorie),
   CONSTRAINT fk_materiel_user FOREIGN KEY (id_user)      REFERENCES User (id_user)                 ON DELETE CASCADE  ON UPDATE CASCADE,
@@ -110,7 +115,9 @@ CREATE TABLE CommandeMateriel (
   date_commande    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   date_reservation DATE         NULL COMMENT 'reservation only: date the material is booked for',
   statut           ENUM('confirmee','en_cours','annulee','refusee','terminee') NOT NULL COMMENT 'achat = confirmee; reservation = en_cours (waiting for the seller) -> confirmee (accepted) -> terminee (returned), or refusee / annulee',
+  code_qr          CHAR(16) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'random secret code of the contract QR code, created on first use',
   PRIMARY KEY (id_commande),
+  UNIQUE KEY uq_commande_code_qr (code_qr),
   KEY idx_commande_materiel (id_materiel),
   KEY idx_commande_user (id_user),
   CONSTRAINT fk_commande_materiel FOREIGN KEY (id_materiel) REFERENCES Materiel (id_materiel) ON DELETE CASCADE ON UPDATE CASCADE,

@@ -155,7 +155,7 @@ class MaterielController
     public function nameExistsForUser(int $idUser, int $idCategorie, string $nom, ?int $excludeId = null): bool
     {
         $sql = 'SELECT COUNT(*) FROM Materiel
-                WHERE id_user = :user AND id_categorie = :cat AND LOWER(TRIM(nom)) = LOWER(TRIM(:nom))';
+                WHERE id_user = :user AND id_categorie = :cat AND LOWER(TRIM(nom)) = LOWER(TRIM(:nom)) AND archive = 0';
         $params = ['user' => $idUser, 'cat' => $idCategorie, 'nom' => $nom];
         if ($excludeId !== null) {
             $sql .= ' AND id_materiel <> :id';
@@ -179,7 +179,7 @@ class MaterielController
 
     public function estDisponible(array $m): bool
     {
-        return (int) $m['quantite'] > 0 && !in_array($m['etat'], self::ETATS_INDISPONIBLES, true);
+        return (int) $m['archive'] === 0 && (int) $m['quantite'] > 0 && !in_array($m['etat'], self::ETATS_INDISPONIBLES, true);
     }
 
     // ===============================================================
@@ -187,11 +187,13 @@ class MaterielController
     // ===============================================================
 
     // WHERE clause shared by the lists and the stats. Invalid filter values are ignored.
-    // $filters keys: q (name search), id_categorie, etat, id_user (admin only), mode (achat|reservation), dispo ('1')
+    // $filters keys: q (name search), id_categorie, etat, id_user (admin only), mode (achat|reservation), dispo ('1'),
+    // archive ('1' = only archived items; otherwise they are hidden, and the shop never shows them)
     // $exclude = user id whose items are hidden (the shop never shows your own items)
     private function buildWhere(?int $idUser, array $filters, ?int $exclude = null): array
     {
-        $where = [];
+        $archive = $exclude === null && ($filters['archive'] ?? '') === '1';
+        $where = [$archive ? 'm.archive = 1' : 'm.archive = 0'];
         $params = [];
         if ($idUser !== null) {
             $where[] = 'm.id_user = :moi';
@@ -255,7 +257,7 @@ class MaterielController
             $where[] = 'm.quantite <= :stock_max';
             $params['stock_max'] = $max;
         }
-        return [count($where) > 0 ? ' WHERE ' . implode(' AND ', $where) : '', $params];
+        return [' WHERE ' . implode(' AND ', $where), $params];
     }
 
     private function orderBy(string $sort, string $dir): string
@@ -267,7 +269,8 @@ class MaterielController
     }
 
     private const SELECT_LIST = 'SELECT m.id_materiel, m.id_user, m.id_categorie, m.nom, m.etat, m.date_acquisition,
-                       m.prix, m.quantite, m.mode_offre, m.seuil_alerte,
+                       m.prix, m.quantite, m.mode_offre, m.seuil_alerte, m.archive,
+                       (SELECT COUNT(*) FROM CommandeMateriel k WHERE k.id_materiel = m.id_materiel AND k.statut IN (\'confirmee\', \'terminee\')) AS nb_contrats,
                        c.nom_categorie, u.nom AS nom_user, u.prenom AS prenom_user, u.email AS email_user
                 FROM Materiel m
                 JOIN CategorieMateriel c ON c.id_categorie = m.id_categorie
@@ -358,6 +361,14 @@ class MaterielController
         return (int) $query->fetchColumn();
     }
 
+    // RM25: deals with a PDF contract on this item (purchases, accepted or finished reservations)
+    public function countContrats(int $id): int
+    {
+        $query = config::getConnexion()->prepare("SELECT COUNT(*) FROM CommandeMateriel WHERE id_materiel = :id AND statut IN ('confirmee', 'terminee')");
+        $query->execute(['id' => $id]);
+        return (int) $query->fetchColumn();
+    }
+
     // ===============================================================
     // Create / Update / Delete
     // ===============================================================
@@ -418,7 +429,25 @@ class MaterielController
         return true;
     }
 
-    // $owner as in updateMateriel. Returns 'supprime', 'introuvable' or 'reservations' (RM17).
+    // RM26: archive (hidden from the shop and the lists) or restore an item. Orders and contracts are kept.
+    // $owner as in updateMateriel. Returns 'archive', 'restaure', 'introuvable'
+    // or 'doublon' (restore refused: the owner has a listing with the same name and category again).
+    public function archiverMateriel(int $id, bool $archiver, ?int $owner = null): string
+    {
+        $materiel = $owner === null ? $this->getMaterielById($id) : $this->getMaterielForUser($id, $owner);
+        if ($materiel === null) {
+            return 'introuvable';
+        }
+        if (!$archiver && $this->nameExistsForUser((int) $materiel['id_user'], (int) $materiel['id_categorie'], $materiel['nom'], $id)) {
+            return 'doublon';
+        }
+        $query = config::getConnexion()->prepare('UPDATE Materiel SET archive = :archive WHERE id_materiel = :id');
+        $query->execute(['archive' => $archiver ? 1 : 0, 'id' => $id]);
+        return $archiver ? 'archive' : 'restaure';
+    }
+
+    // $owner as in updateMateriel. Returns 'supprime', 'introuvable', 'reservations' (RM17) or 'contrats' (RM25:
+    // deleting the item would delete its orders, and genuine contracts would then be reported as fake).
     public function deleteMateriel(int $id, ?int $owner = null): string
     {
         $exists = $owner === null ? $this->getMaterielById($id) !== null : $this->getMaterielForUser($id, $owner) !== null;
@@ -427,6 +456,9 @@ class MaterielController
         }
         if ($this->countReservationsEnCours($id) > 0) {
             return 'reservations';
+        }
+        if ($this->countContrats($id) > 0) {
+            return 'contrats';
         }
         $sql = 'DELETE FROM Materiel WHERE id_materiel = :id';
         $params = ['id' => $id];

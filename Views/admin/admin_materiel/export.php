@@ -31,6 +31,7 @@ if ($quoi === 'annonces') {
     if (in_array($filters['etat'], MaterielController::ETATS, true)) { $filtres[] = 'état ' . $filters['etat']; }
     if (isset(MaterielController::MODES[$filters['mode_offre']])) { $filtres[] = 'mode ' . MaterielController::MODES[$filters['mode_offre']]; }
     if (isset($etatsStock[$filters['stock']])) { $filtres[] = 'stock ' . $etatsStock[$filters['stock']]; }
+    if ($filters['archive'] === '1') { $filtres[] = 'annonces archivées'; }
     if ($mc->parseEntier($filters['stock_min'], 0, MaterielController::QUANTITE_MAX) !== null) { $filtres[] = 'stock ≥ ' . $filters['stock_min']; }
     if ($mc->parseEntier($filters['stock_max'], 0, MaterielController::QUANTITE_MAX) !== null) { $filtres[] = 'stock ≤ ' . $filters['stock_max']; }
     if (isset($owners[(int) $filters['id_user']])) { $filtres[] = 'propriétaire ' . $owners[(int) $filters['id_user']]; }

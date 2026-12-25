@@ -116,6 +116,12 @@ CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 Use
 | RM20 | From the reservation date on, the seller marks an accepted reservation **Rendu** (`confirmee` → `terminee`, stock restored, buyer notified `retour`). A listing with a reservation `en_cours` or `confirmee` cannot be deleted (RM17) | PHP |
 | RM17 | A material with reservations `en_cours` cannot be deleted | PHP |
 | RM18 | No add form in the Back Office: the admin moderates there and publishes from the Front Office like any user (R2). The owner of a new listing must be an active account | Views + PHP |
+| RM21 | Every listing has a QR code with its details and a random secret code (`Materiel.code_qr`); any logged-in user can see it (shop, order page, « Mes annonces ») | PHP |
+| RM22 | Only the owner of the listing and the admin can download the QR code as a PNG image | PHP |
+| RM23 | A PDF contract exists for a purchase, and for a reservation once the seller has accepted it; only the buyer, the seller and the admin can download it | PHP |
+| RM24 | Verification of a QR code: valid, real but different details, cancelled / refused deal, or fake. A contract whose amount, quantity, type or date differs from the database is fake | JS (reading) + PHP |
+| RM25 | A listing with at least one contract (purchase, accepted or finished reservation) cannot be deleted, by its owner or the admin: its orders would be deleted and genuine contracts reported as fake. To withdraw it, archive it (RM26). For the same reason the admin cannot delete a user who has a contract as buyer or seller: archive the account instead | PHP |
+| RM26 | Archiving: an archived listing (`Materiel.archive`) leaves the shop, the lists and the counters, and cannot be ordered or edited until it is restored. An archived account (`User.archive`) is disabled and hidden from the users list; once restored it stays disabled until the admin enables it. Orders and contracts are kept and stay valid | PHP |
 
 ## 8. Batches (one commit + push each)
 
@@ -133,3 +139,4 @@ CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 Use
   `feat(materiel): validate shop forms`
 - [x] **S7 — Docs** — README, ARCHITECTURE, PROJECT, `docs/tests-materiel.md`, `docs/guide-tests-materiel.md`.
   `docs(materiel): document the shop`
+- [x] **S8 — QR codes, contracts, archiving** — `QrMaterielController`, QR generator without library, PNG export, PDF contracts, `verifier.php` (jsQR 1.4.0, Apache 2.0, in `Views/assets/vendor/jsqr`), archiving instead of deletion when there are contracts (RM21–RM26); `migration_qr_contrats.sql`, `seed.sql` and docs updated.

@@ -48,6 +48,7 @@ class UserController
 
     // List users with optional search (nom / prénom / email), role filter, status filter and sort.
     // The sort column and direction come from a whitelist (never put user input in ORDER BY).
+    // Archived accounts are hidden, except with $statut = 'archive'. nb_contrats: RM25 (contracts as buyer or seller).
     public function listUsersFiltered(string $q, string $role, string $statut, string $sort, string $dir): array
     {
         $columns = ['nom' => 'nom', 'prenom' => 'prenom', 'email' => 'email', 'role' => 'role', 'statut' => 'statut'];
@@ -57,7 +58,7 @@ class UserController
             $orderBy = $columns[$sort] . ' ' . $direction . ', nom ASC, prenom ASC';
         }
 
-        $where = [];
+        $where = [$statut === 'archive' ? 'archive = 1' : 'archive = 0'];
         $params = [];
         if ($q !== '') {
             $like = '%' . addcslashes($q, '%_\\') . '%';
@@ -75,8 +76,11 @@ class UserController
             $params['statut'] = $statut;
         }
 
-        $sql = 'SELECT id_user, nom, prenom, email, role, statut FROM User'
-             . (count($where) > 0 ? ' WHERE ' . implode(' AND ', $where) : '')
+        $sql = "SELECT id_user, nom, prenom, email, role, statut, archive,
+                       (SELECT COUNT(*) FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
+                        WHERE (c.id_user = User.id_user OR m.id_user = User.id_user) AND c.statut IN ('confirmee', 'terminee')) AS nb_contrats
+                FROM User"
+             . ' WHERE ' . implode(' AND ', $where)
              . ' ORDER BY ' . $orderBy;
         $db = config::getConnexion();
         $query = $db->prepare($sql);
@@ -91,6 +95,16 @@ class UserController
         $db = config::getConnexion();
         $query = $db->prepare($sql);
         $query->execute(['statut' => $statut, 'id' => $id]);
+    }
+
+    // Archive an account: disabled and hidden from the list, nothing is deleted.
+    // Restored accounts stay disabled: the admin enables them with « Activer ».
+    public function archiverUser(int $id, bool $archiver): void
+    {
+        $sql = $archiver ? "UPDATE User SET archive = 1, statut = 'inactif' WHERE id_user = :id" : 'UPDATE User SET archive = 0 WHERE id_user = :id';
+        $db = config::getConnexion();
+        $query = $db->prepare($sql);
+        $query->execute(['id' => $id]);
     }
 
     // One user by id (returns null if not found)

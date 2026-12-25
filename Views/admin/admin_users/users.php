@@ -36,11 +36,16 @@ if (isset($_GET['ok'])) {
     if ($_GET['ok'] === 'modifie')  { $message = 'Utilisateur modifié.'; }
     if ($_GET['ok'] === 'supprime') { $message = 'Utilisateur supprimé.'; }
     if ($_GET['ok'] === 'active')   { $message = 'Compte activé.'; }
+    if ($_GET['ok'] === 'archive')  { $message = 'Compte archivé : il est désactivé et ses contrats restent valides. Retrouvez-le avec le filtre « Archivé ».'; }
+    if ($_GET['ok'] === 'restaure') { $message = 'Compte restauré. Il est encore désactivé : cliquez sur « Activer » pour permettre la connexion.'; }
     if ($_GET['ok'] === 'desactive') { $message = 'Compte désactivé.'; }
 }
 $erreur = '';
 if (isset($_GET['erreur'])) {
     if ($_GET['erreur'] === 'self')        { $erreur = 'Vous ne pouvez pas supprimer votre propre compte.'; }
+    if ($_GET['erreur'] === 'contrats')    { $erreur = 'Impossible de supprimer cet utilisateur : des contrats de matériel sont liés à son compte et doivent rester vérifiables. Archivez plutôt son compte.'; }
+    if ($_GET['erreur'] === 'archive')     { $erreur = 'Ce compte est archivé : restaurez-le d\'abord.'; }
+    if ($_GET['erreur'] === 'self_archive') { $erreur = 'Vous ne pouvez pas archiver votre propre compte.'; }
     if ($_GET['erreur'] === 'introuvable') { $erreur = 'Utilisateur introuvable.'; }
     if ($_GET['erreur'] === 'csrf')        { $erreur = 'Requête invalide. Rechargez la page et réessayez.'; }
     if ($_GET['erreur'] === 'self_statut') { $erreur = 'Vous ne pouvez pas désactiver votre propre compte.'; }
@@ -98,6 +103,7 @@ function e($texte)
               <option value="">Tous les statuts</option>
               <option value="actif" <?= $filtreStatut === 'actif' ? 'selected' : '' ?>>Actif</option>
               <option value="inactif" <?= $filtreStatut === 'inactif' ? 'selected' : '' ?>>Inactif</option>
+              <option value="archive" <?= $filtreStatut === 'archive' ? 'selected' : '' ?>>Archivé</option>
             </select>
             <?php if ($tri !== '') { ?>
               <input type="hidden" name="tri" value="<?= e($tri) ?>">
@@ -125,9 +131,17 @@ function e($texte)
                   <td data-label="Prénom"><?= e($u['prenom']) ?></td>
                   <td data-label="Email"><span class="cell-email"><?= e($u['email']) ?></span></td>
                   <td data-label="Rôle"><span class="tag <?= e($u['role']) ?>"><?= e($u['role']) ?></span></td>
-                  <td data-label="Statut"><span class="tag <?= e($u['statut']) ?>"><?= e($u['statut']) ?></span></td>
+                  <td data-label="Statut"><span class="tag <?= e($u['statut']) ?>"><?= (int) $u['archive'] === 1 ? 'archivé' : e($u['statut']) ?></span></td>
                   <td class="cell-actions">
                     <div class="actions">
+                      <?php if ((int) $u['archive'] === 1) { ?>
+                        <form method="post" action="archiver.php">
+                          <?= csrfField() ?>
+                          <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">
+                          <input type="hidden" name="action" value="restaurer">
+                          <button type="submit" class="edit">Restaurer</button>
+                        </form>
+                      <?php } else { ?>
                       <a class="edit" href="edit.php?id=<?= (int) $u['id_user'] ?>">Modifier</a>
 
                       <?php if ((int) $u['id_user'] !== (int) $_SESSION['id_user']) { ?>
@@ -136,11 +150,21 @@ function e($texte)
                           <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">
                           <button type="submit" class="edit"><?= $u['statut'] === 'actif' ? 'Désactiver' : 'Activer' ?></button>
                         </form>
+                        <?php if ((int) $u['nb_contrats'] > 0) { // pas de suppression : archivage a la place ?>
+                        <form method="post" action="archiver.php" data-confirm="Archiver le compte de <?= e($u['prenom'] . ' ' . $u['nom']) ?> ? Il ne pourra plus se connecter et ses annonces seront cachées. Ses contrats restent valides et vous pourrez le restaurer." data-confirm-label="Archiver">
+                          <?= csrfField() ?>
+                          <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">
+                          <input type="hidden" name="action" value="archiver">
+                          <button type="submit" class="delete">Archiver</button>
+                        </form>
+                        <?php } else { ?>
                         <form method="post" action="delete.php" data-confirm="Voulez-vous vraiment supprimer l'utilisateur <?= e($u['prenom'] . ' ' . $u['nom']) ?> ? Cette action est définitive." data-confirm-label="Supprimer">
                           <?= csrfField() ?>
                           <input type="hidden" name="id" value="<?= (int) $u['id_user'] ?>">
                           <button type="submit" class="delete">Supprimer</button>
                         </form>
+                        <?php } ?>
+                      <?php } ?>
                       <?php } ?>
                     </div>
                   </td>

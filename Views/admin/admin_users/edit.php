@@ -22,6 +22,12 @@ if ($user === null) {
     exit;
 }
 
+// Un compte archive doit d'abord etre restaure
+if ((int) $user['archive'] === 1) {
+    header('Location: users.php?statut=archive&erreur=archive');
+    exit;
+}
+
 // true si l'admin modifie son propre compte
 $moi = ($id === (int) $_SESSION['id_user']);
 

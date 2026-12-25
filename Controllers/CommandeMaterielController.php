@@ -245,7 +245,7 @@ class CommandeMaterielController
             $vendeur = $this->nomUtilisateur($idVendeur);
             $objet = (int) $commande['quantite'] . ' × « ' . $commande['nom_materiel'] . ' »';
             $messages = [
-                'confirmee' => ['confirmation', $vendeur . ' a accepté votre réservation de ' . $objet . ' pour le ' . date('d/m/Y', strtotime((string) $commande['date_reservation'])) . '.'],
+                'confirmee' => ['confirmation', $vendeur . ' a accepté votre réservation de ' . $objet . ' pour le ' . date('d/m/Y', strtotime((string) $commande['date_reservation'])) . '. Votre contrat PDF est disponible dans « Mes commandes ».'],
                 'refusee'   => ['refus', $vendeur . ' a refusé votre réservation de ' . $objet . '.'],
                 'terminee'  => ['retour', $vendeur . ' a marqué comme rendu le matériel réservé : ' . $objet . '. Réservation terminée.'],
             ];
@@ -333,7 +333,7 @@ class CommandeMaterielController
                        (c.quantite * c.prix_unitaire) AS montant, c.date_commande, c.date_reservation, c.statut,
                        m.nom AS nom_materiel, m.id_user AS id_proprietaire, cat.nom_categorie,
                        a.prenom AS prenom_acheteur, a.nom AS nom_acheteur, a.email AS email_acheteur,
-                       p.prenom AS prenom_proprietaire, p.nom AS nom_proprietaire
+                       p.prenom AS prenom_proprietaire, p.nom AS nom_proprietaire, p.email AS email_proprietaire
                 FROM CommandeMateriel c
                 JOIN Materiel m ON m.id_materiel = c.id_materiel
                 JOIN CategorieMateriel cat ON cat.id_categorie = m.id_categorie
@@ -370,6 +370,28 @@ class CommandeMaterielController
         $query = config::getConnexion()->prepare(self::SELECT_LIST . $whereSql . ' ORDER BY ' . $order);
         $query->execute($params);
         return $query->fetchAll();
+    }
+
+    // One order with its material, buyer and seller (null if not found). The caller checks who may see it.
+    public function getCommandeById(int $id): ?array
+    {
+        return $this->run(['c.id_commande = :id'], ['id' => $id], [])[0] ?? null;
+    }
+
+    // RM23: a contract exists for a purchase, and for a reservation once the seller has accepted it
+    public function aContrat(array $commande): bool
+    {
+        return in_array($commande['statut'], ['confirmee', 'terminee'], true);
+    }
+
+    // RM25: contracts of a user, as buyer or seller (deleting the account would delete them)
+    public function countContratsUtilisateur(int $idUser): int
+    {
+        $sql = "SELECT COUNT(*) FROM CommandeMateriel c JOIN Materiel m ON m.id_materiel = c.id_materiel
+                WHERE (c.id_user = :acheteur OR m.id_user = :vendeur) AND c.statut IN ('confirmee', 'terminee')";
+        $query = config::getConnexion()->prepare($sql);
+        $query->execute(['acheteur' => $idUser, 'vendeur' => $idUser]);
+        return (int) $query->fetchColumn();
     }
 
     // My purchases and reservations

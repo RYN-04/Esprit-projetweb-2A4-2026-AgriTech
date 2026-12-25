@@ -13,7 +13,7 @@ if (!csrfCheck()) {
 }
 
 $id = (int) matParam($_POST, 'id');
-// RM6 : le propriétaire est dans la requête SQL ; RM17 : refusé si des réservations sont en cours
+// RM6 : le propriétaire est dans la requête SQL ; RM17 : refusé si des réservations sont en cours ; RM25 : refusé si des contrats existent
 $result = (new MaterielController())->deleteMateriel($id, $me);
 header('Location: mes_materiels.php?' . ($result === 'supprime' ? 'ok=supprime' : 'erreur=' . $result));
 exit;

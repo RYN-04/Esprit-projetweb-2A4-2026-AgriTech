@@ -10,13 +10,13 @@ class DashboardController
     public function getStats(): array
     {
         $queries = [
-            'users'         => 'SELECT COUNT(*) FROM User',
-            'admins'        => "SELECT COUNT(*) FROM User WHERE role = 'admin'",
-            'agriculteurs'  => "SELECT COUNT(*) FROM User WHERE role = 'agriculteur'",
+            'users'         => 'SELECT COUNT(*) FROM User WHERE archive = 0',
+            'admins'        => "SELECT COUNT(*) FROM User WHERE role = 'admin' AND archive = 0",
+            'agriculteurs'  => "SELECT COUNT(*) FROM User WHERE role = 'agriculteur' AND archive = 0",
             'actifs'        => "SELECT COUNT(*) FROM User WHERE statut = 'actif'",
-            'inactifs'      => "SELECT COUNT(*) FROM User WHERE statut = 'inactif'",
+            'inactifs'      => "SELECT COUNT(*) FROM User WHERE statut = 'inactif' AND archive = 0",
             'drones'        => 'SELECT COUNT(*) FROM Drone',
-            'materiel'      => 'SELECT COUNT(*) FROM Materiel',
+            'materiel'      => 'SELECT COUNT(*) FROM Materiel WHERE archive = 0',
             'energies'      => 'SELECT COUNT(*) FROM Energie',
             'production'    => "SELECT COUNT(*) FROM Production_Consommation WHERE type_operation = 'Production'",
             'consommation'  => "SELECT COUNT(*) FROM Production_Consommation WHERE type_operation = 'Consommation'",

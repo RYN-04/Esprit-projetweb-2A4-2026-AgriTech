@@ -61,13 +61,13 @@ Lost or not sure? `git merge --abort` cancels the merge and puts your branch bac
 |---|---|
 | `.md` files | Usually keep **both** texts. In a table, keep every row once and only one header. In a numbered list (rules RM…, steps), renumber the duplicates. Then open the preview (VS Code: `Ctrl+Shift+V`) to check the tables and links |
 | `schema.sql` | Keep the columns and tables of both sides; check the commas between the columns |
-| `seed.sql` | Keep the rows of both sides; check the commas and the final `;` |
+| `schema.sql`, « Données de test » (end of the file) | Keep the rows of both sides; check the commas and the final `;`. If your branch still has rows in `seed.sql`, move them here |
 | `navbar.php`, sidebar, dashboard | Keep the links and counters of every module |
 | `config.php` | Keep the version from `main`; your personal settings must not be committed |
 
 ## 4. Test before merging into `main`
 
-1. **Database**: if the merge brought a new `migration_*.sql`, import it in phpMyAdmin (the order is in the [README](../README.md#-installation)). To restart from zero, import `schema.sql` then `seed.sql`: **this erases all the data of your local database**.
+1. **Database**: if the merge brought a new `migration_*.sql`, import it in phpMyAdmin (the order is in the [README](../README.md#-installation)). To restart from zero, import `schema.sql` (tables + demo data): **this erases all the data of your local database**.
 2. Open the site: log in as admin and as farmer, open your module **and** the others.
 3. Check that there is no PHP error on the pages and none in the console (`F12`).
 

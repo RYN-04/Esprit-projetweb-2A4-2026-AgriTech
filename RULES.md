@@ -99,7 +99,7 @@ A module is not ready for validation until all six points are met and tested (se
 ## 7. Database
 
 - The single source of truth is `schema.sql` (at the project root), which follows the diagram in `docs/diagram.md`. Do not rename or add tables/columns without asking; if the schema changes, update `docs/diagram.md` and regenerate `docs/images/database.png`.
-- If test data is needed, put it in `seed.sql` at the root (one admin + one farmer + sample rows, passwords hashed with `password_hash()`).
+- If test data is needed, put it at the end of `schema.sql`, section « Données de test » (one admin + one farmer + sample rows, passwords hashed with `password_hash()`).
 
 ## 8. Quality and verification
 

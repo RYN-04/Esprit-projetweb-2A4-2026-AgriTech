@@ -24,7 +24,7 @@ Les contrôles de saisie sont doublés côté navigateur par `Views/plantes/plan
 - Back office (`Views/admin/admin_plantes/`) : administrateur uniquement (`requireRole('admin')`) — CRUD des deux entités pour tous les agriculteurs.
 - Suppressions en POST + jeton CSRF, avec confirmation (`data-confirm`).
 
-## Tests à faire (comptes de `seed.sql`)
+## Tests à faire (comptes de `schema.sql`)
 
 1. Connexion `sami@agritech.tn` : `Views/plantes/plantes.php` montre 3 plantes (Tomates cerises, Oliviers, Blé dur), l'alerte « À traiter » pour Oliviers et Blé dur.
 2. Ajouter une plante « Tomates cerises » (doublon) → refusé (RP1) ; nom d'1 caractère → refusé en JS et en PHP.

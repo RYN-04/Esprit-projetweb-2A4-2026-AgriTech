@@ -1,6 +1,6 @@
 # Tests manuels — module Énergie (à faire sur XAMPP)
 
-Prérequis : `schema.sql` + `seed.sql` importés (base déjà installée : importer aussi `migration_energie_categories.sql`), 1 admin (`admin@agritech.tn`) et 2 agriculteurs (A et B) créés via l'inscription.
+Prérequis : `schema.sql` importé (base déjà installée : importer aussi `migration_energie_categories.sql`), 1 admin (`admin@agritech.tn`) et 2 agriculteurs (A et B) créés via l'inscription.
 
 ## Admin (`Views/admin/admin_energie/energies.php`)
 - [ ] Ajouter, modifier, supprimer une source (catégorie = Durable ou Non durable) ; elle apparaît « Partagée » chez les agriculteurs.

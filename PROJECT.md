@@ -37,7 +37,7 @@ The Back Office adds `Views/admin/dashboard.php` and user management (`Views/adm
 - ✅ Back Office: dashboard with real counts, side menu, user management (add, edit, delete, search, role/status filter, sort, enable/disable, archive/restore).
 - ✅ Security: secure session cookie, 30 min inactivity timeout, CSRF on all POST forms, role guards (`requireRole`).
 - ✅ CSS themes for both interfaces, logo, UI script (`main.js`).
-- ✅ `config.php` (PDO connection) and `schema.sql` (all 18 tables).
+- ✅ `config.php` (PDO connection) and `schema.sql` (all 18 tables + demo data).
 - ✅ `User` Model and `UserController`, `DashboardController`.
 - ✅ Matériel module (shop between farmers): `CategorieMateriel`, `Materiel`, `CommandeMateriel`, `NotificationMateriel` Models/Controllers; Front Office shop, listings, orders, notifications (`Views/materiel/`); Back Office listings moderation, orders, categories (`Views/admin/admin_materiel/`); JS + PHP validation, business rules RM1–RM20 (see `ROADMAP.md`).
 - ✅ Matériel module, advanced features: QR code of each listing (PNG download), PDF contract with a QR code for purchases and accepted reservations, QR code verification (camera, picture, typed code), archiving of listings and accounts that have contracts (RM21–RM26).
@@ -79,7 +79,7 @@ The application supports **exactly two roles**, stored in `User.role` (`ENUM('ad
 | Role | Value in the database | Label in the UI | How a user gets it | Interface |
 |---|---|---|---|---|
 | **Farmer** | `agriculteur` | Agriculteur | Default role: every account created through the sign-up page (`Views/register.php`) | Front Office |
-| **Administrator** | `admin` | Administrateur | Only set by another admin (user management) or in `seed.sql` — **never** through the sign-up page | Back Office (+ Front Office) |
+| **Administrator** | `admin` | Administrateur | Only set by another admin (user management) or in `schema.sql` — **never** through the sign-up page | Back Office (+ Front Office) |
 
 A **visitor** (not logged in) is not a role: it is simply the absence of a session.
 

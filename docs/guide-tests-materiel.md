@@ -3,7 +3,7 @@
 Step-by-step guide for every feature of the Matériel module (`CategorieMateriel` ⟶ `Materiel` ⟶ `CommandeMateriel`, + `NotificationMateriel`): the equipment **shop** between farmers.
 Each test gives the **steps** and the **expected result**. The short checklist version is in [`tests-materiel.md`](tests-materiel.md); the business rules are explained in [`../ROADMAP.md`](../ROADMAP.md) (RM1–RM8 §2, shop RM9–RM26 §7).
 
-> Reset the demo data before a test session: `C:\xampp\mysql\bin\mysql -u root -e "source schema.sql"` then `... -e "source seed.sql"` (see README). The seed already contains orders and notifications.
+> Reset the demo data before a test session: `C:\xampp\mysql\bin\mysql -u root -e "source schema.sql"` (see README). The demo data already contains orders and notifications.
 
 ---
 
@@ -11,15 +11,15 @@ Each test gives the **steps** and the **expected result**. The short checklist v
 
 ### 0.1 Database
 1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-2. Fresh database: in phpMyAdmin → **Import** → `schema.sql`, then `seed.sql`.
+2. Fresh database: in phpMyAdmin → **Import** → `schema.sql` (tables + demo data).
    Existing database: import only `migration_materiel.sql` then `migration_boutique.sql`, `migration_reservations.sql`, `migration_qr_contrats.sql` and `migration_solde.sql` (and any other `migration_*.sql` you have not imported yet).
 3. Check in phpMyAdmin: `Materiel` has `date_acquisition`, `prix`, `quantite`, `mode_offre`, `seuil_alerte`, `code_qr`, `archive`; tables `CommandeMateriel` and `NotificationMateriel` exist.
 
 ### 0.2 Accounts
 | Account | How to get it |
 |---|---|
-| **Admin** | `admin@agritech.tn` / `Admin1234` (from `seed.sql`) |
-| **Farmer A** and **Farmer B** | `sami@agritech.tn` and `leila@agritech.tn` / `Farmer1234` (from `seed.sql`, already have equipment). `karim@agritech.tn` is an **inactive** farmer and `nadia@agritech.tn` an **archived** one (login refused for both). Other accounts: admin → **Utilisateurs** → **+ Ajouter un utilisateur** (sign-up via `register.php` needs a webcam for Face ID). |
+| **Admin** | `admin@agritech.tn` / `Admin1234` (from `schema.sql`) |
+| **Farmer A** and **Farmer B** | `sami@agritech.tn` and `leila@agritech.tn` / `Farmer1234` (from `schema.sql`, already have equipment). `karim@agritech.tn` is an **inactive** farmer and `nadia@agritech.tn` an **archived** one (login refused for both). Other accounts: admin → **Utilisateurs** → **+ Ajouter un utilisateur** (sign-up via `register.php` needs a webcam for Face ID). |
 
 Tip: use a normal window for the admin and a **private window** for the farmer, so both sessions stay open at the same time.
 

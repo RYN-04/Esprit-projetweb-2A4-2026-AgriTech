@@ -4,7 +4,7 @@ Chaque utilisateur a un solde en points (**1 point = 1 TND**). Il le recharge pa
 
 ## 1. Installation
 
-**Chaque membre** : rien à configurer pour Stripe, la clé de test de l'équipe est déjà dans `stripe.php`. Base de données déjà installée → importer `migration_solde.sql` (après `migration_qr_contrats.sql`). Nouvelle base → `schema.sql` puis `seed.sql` suffisent.
+**Chaque membre** : rien à configurer pour Stripe, la clé de test de l'équipe est déjà dans `stripe.php`. Base de données déjà installée → importer `migration_solde.sql` (après `migration_qr_contrats.sql`). Nouvelle base → importer `schema.sql` suffit.
 
 **Une seule personne, une seule fois** :
 

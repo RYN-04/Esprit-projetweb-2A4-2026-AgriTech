@@ -23,8 +23,8 @@
 AgriTech/                          (served by XAMPP at http://localhost/web/AgriTech/)
 ├── index.php                  ✅  Home page (Front Office)
 ├── config.php                 ✅  class config — PDO singleton: config::getConnexion()
-├── schema.sql                 ✅  Database schema (creates the `agritech` database)
-├── seed.sql                   🕓  Test data (admin + farmer + samples)
+├── schema.sql                 ✅  The only file to import: `agritech` database, tables, test accounts and data
+├── seed.sql                   ✅  Empty (the test data is now in schema.sql)
 ├── README.md / RULES.md / PROJECT.md / ARCHITECTURE.md / TASKS.md
 ├── docs/                      ✅  diagram.md (database diagram), images/database.png|svg, generate-diagram.js
 ├── Models/                    ✅  (empty) entity classes: User.php, Drone.php, MissionDrone.php,

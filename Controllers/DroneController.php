@@ -56,7 +56,7 @@ class DroneController
                 FROM Drone d
                 LEFT JOIN MissionDrone m ON m.id_drone = d.id_drone
                 WHERE (d.nom_drone LIKE :q OR d.modele LIKE :q2)';
-        $params = ['q' => '%' . $q . '%', 'q2' => '%' . $q . '%'];
+        $params = ['q' => '%' . addcslashes($q, '%_\\') . '%', 'q2' => '%' . addcslashes($q, '%_\\') . '%'];
         if (in_array($etat, self::ETATS, true)) {
             $sql .= ' AND d.etat = :etat';
             $params['etat'] = $etat;

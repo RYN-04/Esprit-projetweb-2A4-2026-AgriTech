@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/init.php';
 $pageTitle = "Modifier une source d'énergie - AgriTech";
 $currentPage = 'energie';
 $base = '../';
+$pageClass = 'en-form-page';
 
 $controller = new EnergieController();
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -19,9 +20,10 @@ if ($energie === null) {
 
 $categories = $controller->listCategories();
 $values = [
-    'nom_energie'  => $energie['nom_energie'],
-    'id_categorie' => (string) $energie['id_categorie'],
-    'type'         => $energie['type'],
+    'nom_energie'        => $energie['nom_energie'],
+    'id_categorie'       => (string) $energie['id_categorie'],
+    'nouvelle_categorie' => '',
+    'type'               => $energie['type'],
 ];
 $errors = [];
 $errorCsrf = '';
@@ -33,14 +35,25 @@ if ($isPost) {
     if (!csrfCheck()) {
         $errorCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validateEnergie($values['nom_energie'], (int) $values['id_categorie'], $values['type']);
+        $errors = $controller->validateEnergie($values['nom_energie'], $values['id_categorie'], $values['nouvelle_categorie'], $values['type']);
         if (count($errors) === 0) {
-            $controller->updateEnergie(new Energie($id, (int) $values['id_categorie'], $values['nom_energie'], $values['type']), $id);
+            $categorie = $controller->resolveCategorie($values['id_categorie'], $values['nouvelle_categorie']);
+            // on garde le propriétaire actuel de la source
+            $owner = $energie['id_user'] === null ? null : (int) $energie['id_user'];
+            $controller->updateEnergie(new Energie($id, $categorie['id'], $values['nom_energie'], $values['type'], $owner), $id);
+            if ($owner !== null) {
+                $controller->notifyUser($owner, "L'administrateur a modifié votre source d'énergie « " . $values['nom_energie'] . " ».");
+            }
             header('Location: energies.php?ok=modifiee');
             exit;
         }
     }
 }
+
+$action = 'energie_edit.php';
+$submitLabel = 'Enregistrer';
+$cancelHref = 'energies.php';
+$idHidden = $id;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -50,47 +63,14 @@ if ($isPost) {
     <script src="../../energie/energie.js?v=<?= @filemtime(__DIR__ . '/../../energie/energie.js') ?>" defer></script>
   </head>
   <body>
-    <div class="admin-wrap">
-      <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
+    <?php require __DIR__ . '/includes/page_start.php'; ?>
 
-      <div class="admin-main">
-        <?php require __DIR__ . '/includes/topbar.php'; ?>
+      <div class="en-head"><div><h1>Modifier la source d'énergie</h1></div></div>
+      <section class="en-card">
+        <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
+        <?php require __DIR__ . '/../../energie/includes/source_form.php'; ?>
+      </section>
 
-        <main>
-          <div class="en-head"><div><h1>Modifier la source d'énergie</h1></div></div>
-
-          <section class="en-card">
-            <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
-            <form method="post" action="energie_edit.php" novalidate data-energie-form="energie" class="en-form">
-              <?= csrfField() ?>
-              <input type="hidden" name="id" value="<?= (int) $id ?>">
-              <label>Nom
-                <input type="text" name="nom_energie" maxlength="100" value="<?= e($values['nom_energie']) ?>" class="<?= invalidClass($errors, 'nom_energie') ?>">
-                <?= fieldError($errors, 'nom_energie') ?>
-              </label>
-              <label>Catégorie
-                <select name="id_categorie" class="<?= invalidClass($errors, 'id_categorie') ?>">
-                  <option value="">Choisir…</option>
-                  <?php foreach ($categories as $c): ?>
-                    <option value="<?= (int) $c['id_categorie'] ?>" <?= $values['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>
-                  <?php endforeach; ?>
-                </select>
-                <?= fieldError($errors, 'id_categorie') ?>
-              </label>
-              <label>Type
-                <input type="text" name="type" maxlength="50" value="<?= e($values['type']) ?>" class="<?= invalidClass($errors, 'type') ?>">
-                <?= fieldError($errors, 'type') ?>
-              </label>
-              <div class="en-form-buttons">
-                <button type="submit">Enregistrer</button>
-                <a class="button outline" href="energies.php">Annuler</a>
-              </div>
-            </form>
-          </section>
-        </main>
-
-        <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
-      </div>
-    </div>
+    <?php require __DIR__ . '/includes/page_end.php'; ?>
   </body>
 </html>

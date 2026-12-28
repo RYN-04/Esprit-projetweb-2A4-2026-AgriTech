@@ -1,19 +1,8 @@
 <?php
-// Champs du formulaire Matériel (ajout / modification, agriculteur et admin).
-// Variables attendues : $values, $errors, $categories ; optionnel : $owners (admin, ajout uniquement : choix du propriétaire)
-$owners = $owners ?? null;
+// Champs du formulaire Matériel (ajout par l'agriculteur, modification par l'agriculteur ou l'admin).
+// Variables attendues : $values (nom, id_categorie, etat, date_acquisition, prix, quantite, mode_offre, seuil_alerte),
+// $errors, $categories
 ?>
-<?php if ($owners !== null): ?>
-  <label>Propriétaire
-    <select name="id_user" data-searchable="Rechercher un propriétaire…" class="<?= matInvalid($errors, 'id_user') ?>">
-      <option value="">Choisir…</option>
-      <?php foreach ($owners as $o): ?>
-        <option value="<?= (int) $o['id_user'] ?>" <?= $values['id_user'] === (string) $o['id_user'] ? 'selected' : '' ?>><?= e($o['prenom'] . ' ' . $o['nom'] . ' (' . $o['email'] . ')') ?></option>
-      <?php endforeach; ?>
-    </select>
-    <?= matError($errors, 'id_user') ?>
-  </label>
-<?php endif; ?>
 <label>Nom du matériel
   <input type="text" name="nom" maxlength="<?= MaterielController::NOM_MAX ?>" placeholder="ex : Tracteur John Deere 5075E" value="<?= e($values['nom']) ?>" class="<?= matInvalid($errors, 'nom') ?>">
   <?= matError($errors, 'nom') ?>
@@ -40,3 +29,29 @@ $owners = $owners ?? null;
   <input type="date" name="date_acquisition" min="<?= MaterielController::DATE_MIN ?>" max="<?= date('Y-m-d') ?>" value="<?= e($values['date_acquisition']) ?>" class="<?= matInvalid($errors, 'date_acquisition') ?>">
   <?= matError($errors, 'date_acquisition') ?>
 </label>
+
+<fieldset class="mat-fieldset">
+  <legend>Vente dans la boutique</legend>
+  <label>Prix unitaire (TND)
+    <input type="text" name="prix" inputmode="decimal" maxlength="12" placeholder="ex : 1200 ou 1200,50" value="<?= e($values['prix']) ?>" class="<?= matInvalid($errors, 'prix') ?>">
+    <?= matError($errors, 'prix') ?>
+  </label>
+  <label>Stock (unités disponibles)
+    <input type="number" name="quantite" min="0" max="<?= MaterielController::QUANTITE_MAX ?>" step="1" value="<?= e($values['quantite']) ?>" class="<?= matInvalid($errors, 'quantite') ?>">
+    <?= matError($errors, 'quantite') ?>
+  </label>
+  <label>Les autres agriculteurs peuvent
+    <select name="mode_offre" class="<?= matInvalid($errors, 'mode_offre') ?>">
+      <option value="">Choisir…</option>
+      <?php foreach (MaterielController::MODES as $mode => $label): ?>
+        <option value="<?= e($mode) ?>" <?= $values['mode_offre'] === $mode ? 'selected' : '' ?>><?= e($mode === 'vente' ? 'Acheter' : ($mode === 'reservation' ? 'Réserver' : 'Acheter ou réserver')) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <?= matError($errors, 'mode_offre') ?>
+  </label>
+  <label>Me prévenir quand le stock descend à
+    <input type="number" name="seuil_alerte" min="0" max="<?= MaterielController::SEUIL_MAX ?>" step="1" value="<?= e($values['seuil_alerte']) ?>" class="<?= matInvalid($errors, 'seuil_alerte') ?>">
+    <span class="mat-hint">Vous recevez aussi une notification quand le stock arrive à 0.</span>
+    <?= matError($errors, 'seuil_alerte') ?>
+  </label>
+</fieldset>

@@ -21,9 +21,10 @@ if ($energie === null) {
 
 $categories = $controller->listCategories();
 $values = [
-    'nom_energie'  => $energie['nom_energie'],
-    'id_categorie' => (string) $energie['id_categorie'],
-    'type'         => $energie['type'],
+    'nom_energie'        => $energie['nom_energie'],
+    'id_categorie'       => (string) $energie['id_categorie'],
+    'nouvelle_categorie' => '',
+    'type'               => $energie['type'],
 ];
 $errors = [];
 $errorCsrf = '';
@@ -35,14 +36,23 @@ if ($isPost) {
     if (!csrfCheck()) {
         $errorCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validateEnergie($values['nom_energie'], (int) $values['id_categorie'], $values['type']);
+        $errors = $controller->validateEnergie($values['nom_energie'], $values['id_categorie'], $values['nouvelle_categorie'], $values['type']);
         if (count($errors) === 0) {
-            $done = $controller->updateEnergie(new Energie($id, (int) $values['id_categorie'], $values['nom_energie'], $values['type'], $me), $id, $me);
+            $categorie = $controller->resolveCategorie($values['id_categorie'], $values['nouvelle_categorie']);
+            $done = $controller->updateEnergie(new Energie($id, $categorie['id'], $values['nom_energie'], $values['type'], $me), $id, $me);
+            if ($done && $categorie['creee']) {
+                $controller->notifyAdmins(currentUserName() . " a créé la catégorie « " . $values['nouvelle_categorie'] . " ».");
+            }
             header('Location: sources.php?' . ($done ? 'ok=modifiee' : 'erreur=introuvable'));
             exit;
         }
     }
 }
+
+$action = 'source_edit.php';
+$submitLabel = 'Enregistrer';
+$cancelHref = 'sources.php';
+$idHidden = $id;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -54,35 +64,11 @@ if ($isPost) {
   <body>
     <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-    <main class="container en-main">
+    <main class="container en-main en-form-page">
       <div class="en-head"><div><h1>Modifier ma source d'énergie</h1></div></div>
       <section class="en-card">
         <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
-        <form method="post" action="source_edit.php" novalidate data-energie-form="energie" class="en-form">
-          <?= csrfField() ?>
-          <input type="hidden" name="id" value="<?= (int) $id ?>">
-          <label>Nom
-            <input type="text" name="nom_energie" maxlength="100" value="<?= e($values['nom_energie']) ?>" class="<?= invalidClass($errors, 'nom_energie') ?>">
-            <?= fieldError($errors, 'nom_energie') ?>
-          </label>
-          <label>Catégorie
-            <select name="id_categorie" class="<?= invalidClass($errors, 'id_categorie') ?>">
-              <option value="">Choisir…</option>
-              <?php foreach ($categories as $c): ?>
-                <option value="<?= (int) $c['id_categorie'] ?>" <?= $values['id_categorie'] === (string) $c['id_categorie'] ? 'selected' : '' ?>><?= e($c['nom_categorie']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <?= fieldError($errors, 'id_categorie') ?>
-          </label>
-          <label>Type
-            <input type="text" name="type" maxlength="50" value="<?= e($values['type']) ?>" class="<?= invalidClass($errors, 'type') ?>">
-            <?= fieldError($errors, 'type') ?>
-          </label>
-          <div class="en-form-buttons">
-            <button type="submit">Enregistrer</button>
-            <a class="button outline" href="sources.php">Annuler</a>
-          </div>
-        </form>
+        <?php require __DIR__ . '/includes/source_form.php'; ?>
       </section>
     </main>
 

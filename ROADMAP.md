@@ -1,7 +1,7 @@
 # ROADMAP.md — Module Matériel (task A4)
 
 Owner: Matériel module — entities **`CategorieMateriel`** and **`Materiel`** (linked by `Materiel.id_categorie` → `CategorieMateriel.id_categorie`).
-Branch: `feat/anas-crud-full` (every batch below = one commit, pushed to this branch).
+Phase 1 (CRUD, done): branch `feat/anas-crud-full`. Phase 2 (Boutique, §5–§8): branch `feat/anas-crud-new-updates`. Every batch = one commit, pushed to the branch.
 
 ## 0. What the teacher's validation requires (mail of IBN ELFEKIH Oumeima)
 
@@ -67,4 +67,69 @@ New columns (added for the business rules, migration file `migration_materiel.sq
 | Controllers | `Controllers/CategorieMaterielController.php`, `Controllers/MaterielController.php` |
 | Back Office | `Views/admin/admin_materiel/{categories,categorie_edit,categorie_delete,materiels,materiel_edit,materiel_delete}.php`, `includes/{init,topbar}.php` |
 | Front Office | `Views/materiel/{materiel,edit,delete}.php`, `includes/{init,helpers,form}.php`, `materiel.css`, `materiel.js` |
-| Shared (touched, announced) | `Views/admin/includes/sidebar.php` (link to `admin_materiel/materiels.php`) |
+| Shared (touched, announced) | `Views/admin/includes/sidebar.php` (link to `admin_materiel/materiels.php`); phase 2: `Views/includes/navbar.php` + `Views/assets/css/style.css` (unread notifications badge) |
+
+---
+
+# Phase 2 — Boutique (marketplace) de matériel
+
+Change requested after the first validation: the Matériel module becomes a **shop** between farmers.
+
+## 5. Requirements
+
+| # | Request | Decision |
+|---|---|---|
+| R1 | Remove the yellow « Ajouter » button in the Front Office | The gold header button is removed; adding stays in the « Ajouter du matériel » panel of « Mes annonces » |
+| R2 | Admins do not add materials **from the Back Office** | Add form removed from the Back Office. In the Front Office an admin is a user like a farmer: publishes listings (« Mes annonces », with stock), buys, reserves and gets notifications (change requested on 01/12/2026) |
+| R3 | Shop: buy or reserve, depending on the material | Each listing has a **price**, a **stock** and a **mode**: `vente` (buy only), `reservation` (reserve only) or `vente_reservation` (both) |
+| R4 | « Mes matériels » + « other materials » | Front Office tabs: **Boutique** (other farmers' listings) · **Mes annonces** (my materials, CRUD) · **Mes commandes** (my purchases / reservations + orders received) · **Notifications** |
+| R5 | Buying / reserving lowers the stock (number visible) | Stock shown on every card; an order removes the quantity in the same SQL transaction |
+| R6 | Notification when the stock is low and when it reaches 0 | Owner notified « stock bas » when stock ≤ alert threshold, « rupture de stock » at 0, and « nouvelle commande » for each order. Unread badge on the « Matériel agricole » navbar link |
+| R7 | Back Office changes | Admin: listings (moderation, price / stock / mode), categories, **all orders** (filters, cancel a reservation), shop statistics |
+
+## 6. Data model changes
+
+```
+CategorieMateriel 1 ── N Materiel 1 ── N CommandeMateriel N ── 1 User (acheteur)
+                         │  + prix, quantite (stock), mode_offre, seuil_alerte
+                         └── 0..N NotificationMateriel N ── 1 User (destinataire)
+```
+
+- `Materiel` + `prix` DECIMAL(10,2) (> 0), `quantite` INT UNSIGNED (stock, 0–9999), `mode_offre` ENUM('vente','reservation','vente_reservation'), `seuil_alerte` INT UNSIGNED (low-stock threshold, default 2).
+- **`CommandeMateriel`** (new): `id_commande`, `id_materiel` FK, `id_user` FK (buyer), `type_commande` ENUM('achat','reservation'), `quantite`, `prix_unitaire` (price copied at order time), `date_commande`, `date_reservation` (reservation only), `statut` ENUM('confirmee','en_cours','annulee').
+- **`NotificationMateriel`** (new): `id_notification`, `id_user` FK (recipient), `id_materiel` FK NULL, `type` ENUM('commande','stock_bas','rupture','annulation'), `message`, `lu`, `date_notif`.
+- `migration_boutique.sql` for databases already installed; `schema.sql`, `seed.sql`, `docs/diagram.md` updated.
+
+## 7. New business rules
+
+| Code | Rule | Checked in |
+|---|---|---|
+| RM9 | Price > 0 (max 9 999 999,99), stock integer 0–9 999, alert threshold 0–999, mode in the whitelist | JS + PHP |
+| RM10 | Nobody (farmer or admin) can buy or reserve **their own** material; own listings are not shown in the shop | PHP |
+| RM11 | Buy only if the mode allows `vente`; reserve only if it allows `reservation` | JS (buttons shown) + PHP |
+| RM12 | Quantity: integer ≥ 1 and ≤ current stock; the stock is decreased **atomically** (`UPDATE … WHERE quantite >= :q` in a transaction), so two buyers can never oversell | PHP + SQL |
+| RM13 | Material *En panne* or *En réparation*, or stock 0, cannot be ordered (shown « Indisponible ») | PHP + view |
+| RM14 | Reservation date: today to today + 90 days | JS + PHP |
+| RM15 | Notifications to the owner: each order; « stock bas » when the stock goes from above to ≤ threshold; « rupture » when it reaches 0 | PHP (same transaction) |
+| RM16 | The buyer can cancel a reservation `en_cours` or `confirmee` whose date is not passed → stock restored, owner notified. Purchases are final. Admin can cancel any active reservation | PHP |
+| RM19 | Reservation life cycle — the **seller** answers in « Commandes reçues »: **Accepter** (`en_cours` → `confirmee`, only while the date is not passed) or **Refuser** (`en_cours` → `refusee`, stock restored). The buyer is notified (`confirmation` / `refus`) | PHP (seller in the SQL `WHERE`, transaction) |
+| RM20 | From the reservation date on, the seller marks an accepted reservation **Rendu** (`confirmee` → `terminee`, stock restored, buyer notified `retour`). A listing with a reservation `en_cours` or `confirmee` cannot be deleted (RM17) | PHP |
+| RM17 | A material with reservations `en_cours` cannot be deleted | PHP |
+| RM18 | No add form in the Back Office: the admin moderates there and publishes from the Front Office like any user (R2). The owner of a new listing must be an active account | Views + PHP |
+
+## 8. Batches (one commit + push each)
+
+- [x] **S1 — Roadmap** — this section.
+  `docs(materiel): add shop roadmap`
+- [x] **S2 — Database** — `schema.sql`, `migration_boutique.sql`, `seed.sql` (prices, stocks, orders, notifications; admin owns no material), `docs/diagram.md`.
+  `feat(db): add shop tables and columns for materiel`
+- [x] **S3 — Models + Controllers** — `Materiel` (new fields), `CommandeMateriel`, `NotificationMateriel` Models; `MaterielController` (validation, shop listing, no add for admin), `CommandeMaterielController` (order, cancel, lists, stock transaction), `NotificationMaterielController`.
+  `feat(materiel): add order and notification logic`
+- [x] **S4 — Front Office** — tabs; `materiel.php` = Boutique (cards, filters, sort by price); `commander.php` (buy / reserve form); `mes_materiels.php` (my listings CRUD, no gold button); `commandes.php` + `annuler.php`; `notifications.php`; navbar badge.
+  `feat(materiel): add front office shop, orders and notifications`
+- [x] **S5 — Back Office** — no add form; listing columns price / stock / mode; edit with new fields; `commandes.php` (all orders, filters, cancel reservation); shop stats.
+  `feat(materiel): back office orders and listings moderation`
+- [x] **S6 — Validation JS + tests** — `materiel.js` rules for the new fields and the order form; browser tests (JS on / off, forged POST, overselling, own material, admin).
+  `feat(materiel): validate shop forms`
+- [x] **S7 — Docs** — README, ARCHITECTURE, PROJECT, `docs/tests-materiel.md`, `docs/guide-tests-materiel.md`.
+  `docs(materiel): document the shop`

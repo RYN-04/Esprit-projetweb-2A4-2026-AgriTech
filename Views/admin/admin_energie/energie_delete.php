@@ -15,11 +15,16 @@ if (!csrfCheck()) {
 $controller = new EnergieController();
 $id = (int) paramString($_POST, 'id');
 
-if ($controller->getEnergieById($id) === null) {
+$energie = $controller->getEnergieById($id);
+if ($energie === null) {
     header('Location: energies.php?erreur=introuvable');
     exit;
 }
 
 // false = des enregistrements utilisent encore cette énergie (FK RESTRICT)
-header('Location: energies.php?' . ($controller->deleteEnergie($id) ? 'ok=supprimee' : 'erreur=utilisee'));
+$done = $controller->deleteEnergie($id);
+if ($done && $energie['id_user'] !== null) {
+    $controller->notifyUser((int) $energie['id_user'], "L'administrateur a supprimé votre source d'énergie « " . $energie['nom_energie'] . " ».");
+}
+header('Location: energies.php?' . ($done ? 'ok=supprimee' : 'erreur=utilisee'));
 exit;

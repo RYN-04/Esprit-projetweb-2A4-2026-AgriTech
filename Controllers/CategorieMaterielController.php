@@ -77,8 +77,8 @@ class CategorieMaterielController
         $q = trim($q);
         if ($q !== '') {
             $where = ' WHERE c.nom_categorie LIKE :q OR c.description LIKE :q2';
-            $params['q'] = '%' . $q . '%';
-            $params['q2'] = '%' . $q . '%';
+            $params['q'] = '%' . addcslashes($q, '%_\\') . '%';
+            $params['q2'] = '%' . addcslashes($q, '%_\\') . '%';
         }
         $orderBy = 'c.nom_categorie ASC';
         if (isset(self::SORT_COLUMNS[$sort])) {

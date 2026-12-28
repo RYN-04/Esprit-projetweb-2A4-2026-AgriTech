@@ -37,6 +37,24 @@ if ($filters['type_operation'] !== '' && !in_array($filters['type_operation'], E
     $filters['type_operation'] = '';
 }
 
+// Enregistrement de la limite mensuelle (champ vide = supprimer la limite)
+$erreurLimite = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $saisie = paramString($_POST, 'limite');
+    $valeur = $saisie === '' ? null : $controller->parseQuantite($saisie);
+    if (!csrfCheck()) {
+        $erreurLimite = 'Requête invalide. Rechargez la page et réessayez.';
+    } elseif ($saisie !== '' && $valeur === null) {
+        $erreurLimite = 'La limite doit être un nombre supérieur à 0 (2 décimales maximum).';
+    } elseif (!$controller->setLimite($me, $valeur)) {
+        $erreurLimite = 'Impossible d\'enregistrer : importez migration_energie_limite.sql.';
+    } else {
+        header('Location: installations.php?ok=limite');
+        exit;
+    }
+}
+$etat = $controller->getEtatLimite($me);
+
 $records = $controller->listRecords($me, $filters, $tri, $ordre);
 $totals = $controller->getTotals($me, $filters);
 $energies = $controller->listEnergies($me);
@@ -55,6 +73,7 @@ $ok = paramString($_GET, 'ok');
 if ($ok === 'ajoute')   { $message = 'Enregistrement ajouté.'; }
 if ($ok === 'modifie')  { $message = 'Enregistrement modifié.'; }
 if ($ok === 'supprime') { $message = 'Enregistrement supprimé.'; }
+if ($ok === 'limite')   { $message = 'Limite mensuelle mise à jour.'; }
 $erreur = '';
 $err = paramString($_GET, 'erreur');
 if ($err === 'introuvable') { $erreur = 'Enregistrement introuvable.'; }
@@ -93,6 +112,27 @@ $kwh = function (float $v): string {
         <article class="en-total"><span>Production</span><strong><?= e($kwh($totals['production'])) ?></strong></article>
         <article class="en-total"><span>Consommation</span><strong><?= e($kwh($totals['consommation'])) ?></strong></article>
         <article class="en-total"><span>Solde</span><strong><?= e($kwh($totals['solde'])) ?></strong></article>
+      </section>
+
+      <section class="en-limit <?= $etat ? e($etat['couleur']) : '' ?>" aria-label="Limite mensuelle">
+        <h2>Limite de consommation du mois</h2>
+        <?php if ($etat): ?>
+          <p><strong><?= e($kwh($etat['total'])) ?></strong> sur <?= e($kwh($etat['limite'])) ?> (<?= e(number_format($etat['pct'], 0, ',', ' ')) ?> %)</p>
+          <div class="en-bar"><div style="width: <?= (int) min(100, $etat['pct']) ?>%"></div></div>
+          <?php if ($etat['pct'] >= 100): ?>
+            <p class="en-warn" role="alert">⛔ Limite mensuelle atteinte ou dépassée !</p>
+          <?php elseif ($etat['pct'] >= 80): ?>
+            <p class="en-warn" role="alert">⚠️ Attention : vous approchez de votre limite mensuelle.</p>
+          <?php endif; ?>
+        <?php else: ?>
+          <p>Aucune limite définie.</p>
+        <?php endif; ?>
+        <form method="post" action="installations.php" novalidate class="en-limit-form">
+          <?= csrfField() ?>
+          <input type="text" inputmode="decimal" name="limite" aria-label="Limite en kWh" placeholder="Limite en kWh (vide = aucune)" value="<?= $etat ? e(number_format($etat['limite'], 2, '.', '')) : '' ?>">
+          <button type="submit">Enregistrer</button>
+        </form>
+        <?php if ($erreurLimite !== ''): ?><span class="field-error"><?= e($erreurLimite) ?></span><?php endif; ?>
       </section>
 
       <form method="get" action="installations.php" novalidate data-energie-form="filtre" class="en-filters">

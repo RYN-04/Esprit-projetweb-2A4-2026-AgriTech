@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $errors = $controller->validateRecord($me, $values['type_operation'], (int) $values['id_energie'], $values['quantite'], $values['date_operation']);
         if (count($errors) === 0) {
+            $avant = $controller->getEtatLimite($me);
             $controller->addRecord(new ProductionConsommation(
                 null,
                 $me,                                                 // le propriétaire vient de la session, jamais du formulaire
@@ -33,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 (float) $controller->parseQuantite($values['quantite']),
                 $values['date_operation']
             ));
+            $controller->alerterLimite($me, $avant);
             header('Location: installations.php?ok=ajoute');
             exit;
         }
@@ -53,7 +55,7 @@ $idHidden = null;
   <body>
     <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
 
-    <main class="container en-main">
+    <main class="container en-main en-form-page">
       <div class="en-head"><div><h1>Nouvel enregistrement</h1><p>Enregistrez une production ou une consommation d'énergie.</p></div></div>
       <section class="en-card">
         <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>

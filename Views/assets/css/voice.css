@@ -1,0 +1,23 @@
+/* AgriTech — bouton micro (navbar) et messages des commandes vocales */
+
+.voice-group { order: 3; display: flex; align-items: center; gap: 6px; }
+.voice-group[hidden] { display: none; }
+.voice-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer; color: #fff; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18); transition: background .2s, transform .2s; }
+.voice-btn[hidden] { display: none; }
+.voice-small { width: 34px; height: 34px; font: 700 .78rem var(--font, inherit); letter-spacing: .02em; }
+.voice-btn:hover { background: rgba(255, 255, 255, .18); transform: translateY(-1px); }
+.voice-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.voice-btn.is-listening { background: #c62828; border-color: #c62828; }
+.voice-btn.is-listening::after { content: ""; position: absolute; inset: -6px; border-radius: 999px; border: 2px solid rgba(198, 40, 40, .6); animation: voice-ring 1.2s ease-out infinite; }
+@keyframes voice-ring { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+.voice-toast { position: fixed; left: 50%; bottom: 28px; z-index: 200; transform: translateX(-50%); max-width: min(92vw, 520px); padding: 12px 20px; border-radius: 999px; background: var(--dark); color: #fff; font-size: .92rem; font-weight: 500; text-align: center; box-shadow: 0 10px 28px rgba(0, 0, 0, .25); }
+.voice-toast[hidden] { display: none; }
+
+.voice-help { position: fixed; top: 72px; right: 24px; z-index: 200; width: min(92vw, 460px); max-height: 60vh; overflow-y: auto; padding: 18px 22px; border-radius: 18px; background: #fff; border: 1px solid var(--border); box-shadow: 0 14px 36px rgba(0, 0, 0, .2); font-size: .9rem; }
+.voice-help[hidden] { display: none; }
+.voice-help ul { margin: 10px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 16px; }
+.voice-help li { color: var(--muted); }
+.voice-help li span { color: var(--dark); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) { .voice-btn.is-listening::after { animation: none; } }

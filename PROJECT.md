@@ -43,7 +43,7 @@ The Back Office adds `Views/admin/dashboard.php` and user management (`Views/adm
 - ✅ Matériel module, advanced features: QR code of each listing (PNG download), PDF contract with a QR code for purchases and accepted reservations, QR code verification (camera, picture, typed code), archiving of listings and accounts that have contracts (RM21–RM26).
 - ✅ Balance in points: Stripe top-up (test mode), purchases and reservations paid from the balance, held points, refunds, commission, history (RM27–RM32, `docs/stripe.md`).
 - ✅ Énergie module (see `docs/tests-energie.md`).
-- 🕓 Drones and Forum have no Model / Controller / View yet (Plantes is done: see `ARCHITECTURE.md` §7ter).
+- ✅ Drones module: CRUD (both interfaces), weather, map, calendar, statistics, PDF report, maintenance, recommendation, link with Plantes (see `docs/drones.md`).
 - 🕓 Module pages: menu links are already wired and activate when each module's entry file is created (see `ARCHITECTURE.md` §4.3).
 
 ## 5. Deliverable for the validation session

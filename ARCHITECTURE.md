@@ -266,6 +266,6 @@ Two entities linked by a join: `Plante` (1) ⟶ (N) `Traitement`; a plant belong
 
 ## 8. Known gaps in the current code
 
-- Drones and forum have no Model / Controller / View yet (matériel, énergie and plantes are done). The dashboard already counts their tables (`DashboardController`), so it shows 0 until data exists.
+- Drones module: see `docs/drones.md`. Shared calculations live in `Services/` (`ZoneGeo`, `Meteo`, `RapportMissionPdf`).
 - `profile.php` still builds its own CSRF token (same session key `csrf`, so it is compatible): it can be switched to `csrfField()` / `csrfCheck()`.
 - Login lock-out is counted in the session (a user who deletes the cookie resets it); a real lock would need a table or column in the database.

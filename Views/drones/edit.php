@@ -17,25 +17,24 @@ if ($mission === null) {
 }
 
 $drones = (new DroneController())->listDrones();
-$values = ['id_drone' => $mission['id_drone'], 'date_mission' => $mission['date_mission'], 'zone' => $mission['zone'], 'statut' => $mission['statut']];
+$values = missionValeurs($mission);
 $errors = [];
 $erreurCsrf = '';
 
 if ($estPost) {
-    foreach ($values as $name => $ancien) {
-        $values[$name] = trim($_POST[$name] ?? '');
-    }
+    $values = missionSaisie($values);
     if (!csrfCheck()) {
         $erreurCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validate($me, (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']);
+        $errors = $controller->enregistrer(missionObjet($id, $me, $values), $id, false);
         if (count($errors) === 0) {
-            $controller->updateMission(new MissionDrone($id, $me, (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']), $id);
             header('Location: drones.php?ok=modifiee');
             exit;
         }
     }
 }
+$statuts = MissionDroneController::statutsAgriculteur($mission['statut']);
+$missionId = $id;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -47,7 +46,7 @@ if ($estPost) {
 
     <main class="container drone-main">
       <h1>Modifier la mission</h1>
-      <section class="drone-card" style="max-width:560px;margin-top:24px">
+      <section class="drone-card" style="max-width:720px;margin-top:24px">
         <?php if ($erreurCsrf !== '') { ?><p class="alert error"><?= e($erreurCsrf) ?></p><?php } ?>
         <form method="post" action="edit.php" novalidate data-validate>
           <?= csrfField() ?>

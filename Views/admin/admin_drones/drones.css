@@ -6,3 +6,4 @@
 .tag.En-mission, .tag.En-cours { background: #e3f2fd; color: #0d47a1; }
 .tag.En-maintenance, .tag.Planifiée { background: #fff8e1; color: #8a5a00; }
 .tag.Hors-service, .tag.Annulée { background: #ffebee; color: #b71c1c; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }

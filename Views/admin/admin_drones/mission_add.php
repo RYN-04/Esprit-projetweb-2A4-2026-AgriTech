@@ -9,25 +9,25 @@ $tab = 'missions';
 $controller = new MissionDroneController();
 $users = $controller->listUsersForSelect();
 $drones = (new DroneController())->listDrones();
-$values = ['id_user' => '', 'id_drone' => (int) ($_GET['id_drone'] ?? 0) ?: '', 'date_mission' => '', 'zone' => '', 'statut' => 'Planifiée'];
+$values = missionValeurs();
+$values['id_drone'] = (int) ($_GET['id_drone'] ?? 0) ?: '';
 $errors = [];
 $erreurCsrf = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    foreach ($values as $name => $defaut) {
-        $values[$name] = trim($_POST[$name] ?? '');
-    }
+    $values = missionSaisie($values);
     if (!csrfCheck()) {
         $erreurCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validate((int) $values['id_user'], (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']);
+        $errors = $controller->enregistrer(missionObjet(null, (int) $values['id_user'], $values), null, true);
         if (count($errors) === 0) {
-            $controller->addMission(new MissionDrone(null, (int) $values['id_user'], (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']));
             header('Location: missions.php?ok=ajoutee');
             exit;
         }
     }
 }
+$statuts = MissionDroneController::STATUTS;
+$missionId = 0;
 ?>
 <!DOCTYPE html>
 <html lang="fr">

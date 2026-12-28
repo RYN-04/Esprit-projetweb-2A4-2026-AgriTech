@@ -18,28 +18,27 @@ if ($mission === null) {
 
 $users = $controller->listUsersForSelect();
 $drones = (new DroneController())->listDrones();
-$values = [
-    'id_user' => $mission['id_user'], 'id_drone' => $mission['id_drone'],
-    'date_mission' => $mission['date_mission'], 'zone' => $mission['zone'], 'statut' => $mission['statut'],
-];
+$values = missionValeurs($mission);
 $errors = [];
 $erreurCsrf = '';
 
-if ($estPost) {
-    foreach ($values as $name => $ancien) {
-        $values[$name] = trim($_POST[$name] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $values = missionSaisie($values);
+    if ((int) $values['id_user'] !== (int) $mission['id_user']) {
+        $values['id_plante'] = ''; // la plante liée appartenait à l'ancien agriculteur
     }
     if (!csrfCheck()) {
         $erreurCsrf = 'Requête invalide. Rechargez la page et réessayez.';
     } else {
-        $errors = $controller->validate((int) $values['id_user'], (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']);
+        $errors = $controller->enregistrer(missionObjet($id, (int) $values['id_user'], $values), $id, true);
         if (count($errors) === 0) {
-            $controller->updateMission(new MissionDrone($id, (int) $values['id_user'], (int) $values['id_drone'], $values['date_mission'], $values['zone'], $values['statut']), $id);
             header('Location: missions.php?ok=modifiee');
             exit;
         }
     }
 }
+$statuts = MissionDroneController::STATUTS;
+$missionId = $id;
 ?>
 <!DOCTYPE html>
 <html lang="fr">

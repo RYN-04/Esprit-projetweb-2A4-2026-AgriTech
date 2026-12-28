@@ -73,13 +73,14 @@ if ($err === 'csrf')        { $erreur = 'Requête invalide. Rechargez la page et
               <?php foreach ($missions as $m) { ?>
                 <tr>
                   <td class="cell-title" data-label="Date"><strong><?= e(date('d/m/Y', strtotime($m['date_mission']))) ?></strong></td>
-                  <td data-label="Zone"><?= e($m['zone']) ?></td>
+                  <td data-label="Zone"><?= e($m['zone']) ?><br><small><?= e($m['type_mission']) ?><?= $m['surface_ha'] !== null ? ' · ' . (float) $m['surface_ha'] . ' ha · ' . (int) $m['duree_min'] . ' min' : '' ?></small><?php if ($m['meteo_avis'] !== null) { ?> <span class="meteo <?= missionClasseMeteo($m['meteo_avis']) ?>"><?= e($m['meteo_avis']) ?></span><?php } ?></td>
                   <td data-label="Drone"><?= e($m['nom_drone']) ?></td>
                   <td data-label="Agriculteur"><?= e($m['prenom'] . ' ' . $m['nom']) ?></td>
                   <td data-label="Statut"><span class="tag <?= e(str_replace(' ', '-', $m['statut'])) ?>"><?= e($m['statut']) ?></span></td>
                   <td class="cell-actions">
                     <div class="actions">
                       <a class="edit" href="mission_edit.php?id=<?= (int) $m['id_mission'] ?>">Modifier</a>
+                      <a class="edit" href="../../drones/rapport.php?id=<?= (int) $m['id_mission'] ?>">PDF</a>
                       <form method="post" action="mission_delete.php" data-confirm="Voulez-vous vraiment supprimer cette mission ?" data-confirm-label="Supprimer">
                         <?= csrfField() ?>
                         <input type="hidden" name="id" value="<?= (int) $m['id_mission'] ?>">

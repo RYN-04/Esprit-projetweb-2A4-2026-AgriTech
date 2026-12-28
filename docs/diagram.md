@@ -7,12 +7,18 @@ Source of truth: [`schema.sql`](../schema.sql) (already includes every `migratio
 Image files: [`images/database.png`](images/database.png) (export) · [`images/database.svg`](images/database.svg) (vector).
 To regenerate after a schema change: edit `generate-diagram.js`, then run `node docs/generate-diagram.js docs/images/database.svg` and re-export the PNG (open the SVG in a browser and screenshot it, or use headless Edge/Chrome).
 
+## Drones : colonnes ajoutées
+
+`Drone` : `types_mission`, `surface_max_ha`, `seuil_revision`, `vols_revision`, `date_revision`. `MissionDrone` : `type_mission`, `polygone`, `surface_ha`, `duree_min`, `latitude`, `longitude`, `meteo_avis`, `meteo_resume`, `code_qr`, `id_plante` (FK, SET NULL), `id_traitement` (FK, SET NULL). Détails : `schema.sql`.
+
 ## 1. Mermaid diagram (rendered by GitHub)
 
 ```mermaid
 erDiagram
     USER ||--o{ MISSIONDRONE : "plans"
     DRONE ||--o{ MISSIONDRONE : "performs"
+    PLANTE |o--o{ MISSIONDRONE : "surveyed by"
+    TRAITEMENT |o--o| MISSIONDRONE : "created from"
     USER ||--o{ MATERIEL : "owns"
     CATEGORIEMATERIEL ||--o{ MATERIEL : "classifies"
     MATERIEL ||--o{ COMMANDEMATERIEL : "is ordered"

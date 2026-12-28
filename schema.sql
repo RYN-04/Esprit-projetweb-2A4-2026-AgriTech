@@ -69,6 +69,14 @@ CREATE TABLE Drone (
   nom_drone VARCHAR(100) NOT NULL,
   modele    VARCHAR(100) NOT NULL,
   etat      VARCHAR(50)  NOT NULL,
+  types_mission  VARCHAR(100) NOT NULL DEFAULT 'Surveillance,Cartographie,Pulvérisation',
+  surface_max_ha DECIMAL(7,2) NOT NULL DEFAULT 100,
+  seuil_revision INT UNSIGNED NOT NULL DEFAULT 5 COMMENT 'missions terminées avant révision',
+  vols_revision  INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'missions terminées à la dernière révision',
+  date_revision  DATE         NULL,
+  type_usage     VARCHAR(30)  NOT NULL DEFAULT 'Surveillance',
+  description    TEXT         NULL,
+  photo          VARCHAR(100) NULL,
   PRIMARY KEY (id_drone)
 ) ENGINE=InnoDB;
 
@@ -79,6 +87,17 @@ CREATE TABLE MissionDrone (
   date_mission DATE         NOT NULL,
   zone         VARCHAR(150) NOT NULL,
   statut       VARCHAR(50)  NOT NULL,
+  type_mission  VARCHAR(30)  NOT NULL DEFAULT 'Surveillance',
+  polygone      TEXT         NULL COMMENT 'JSON [[lat,lng],...]',
+  surface_ha    DECIMAL(8,2) NULL,
+  duree_min     INT UNSIGNED NULL,
+  latitude      DECIMAL(9,6) NULL,
+  longitude     DECIMAL(9,6) NULL,
+  meteo_avis    VARCHAR(30)  NULL,
+  meteo_resume  VARCHAR(255) NULL,
+  code_qr       CHAR(16)     NULL,
+  id_plante     INT UNSIGNED NULL COMMENT 'FK ajoutée après la table Plante',
+  id_traitement INT UNSIGNED NULL,
   PRIMARY KEY (id_mission),
   KEY idx_mission_user (id_user),
   KEY idx_mission_drone (id_drone),
@@ -583,3 +602,22 @@ FROM (
 JOIN User u ON u.email = d.email
 JOIN Publication p ON p.contenu LIKE d.debut
 ORDER BY d.heures DESC;
+
+-- ---------------------------------------------------------------
+-- Module Drones : liens avec Plantes, capacités des drones de démonstration
+-- (valeurs d'exemple, pas des fiches techniques)
+-- ---------------------------------------------------------------
+ALTER TABLE MissionDrone
+  ADD CONSTRAINT fk_mission_plante FOREIGN KEY (id_plante) REFERENCES Plante (id_plante) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT fk_mission_traitement FOREIGN KEY (id_traitement) REFERENCES Traitement (id_traitement) ON DELETE SET NULL ON UPDATE CASCADE;
+
+UPDATE Drone SET types_mission = 'Surveillance,Cartographie', surface_max_ha = 60 WHERE nom_drone IN ('AgriScan 1', 'AgriScan 3');
+UPDATE Drone SET types_mission = 'Surveillance,Cartographie', surface_max_ha = 200 WHERE nom_drone = 'AgriScan 4';
+UPDATE Drone SET types_mission = 'Pulvérisation', surface_max_ha = 30 WHERE nom_drone = 'AgriScan 2';
+UPDATE Drone SET types_mission = 'Pulvérisation', surface_max_ha = 10 WHERE nom_drone = 'AgriScan 5';
+UPDATE Drone SET type_usage = 'Pulvérisation' WHERE nom_drone IN ('AgriScan 2', 'AgriScan 5');
+UPDATE Drone SET type_usage = 'Cartographie' WHERE nom_drone = 'AgriScan 4';
+
+UPDATE MissionDrone m JOIN Drone d ON d.id_drone = m.id_drone SET m.type_mission = 'Pulvérisation' WHERE d.nom_drone = 'AgriScan 2';
+UPDATE MissionDrone SET code_qr = LEFT(SHA2(CONCAT(RAND(), UUID(), id_mission), 256), 16);
+UPDATE MissionDrone m SET m.id_plante = (SELECT MIN(p.id_plante) FROM Plante p WHERE p.id_user = m.id_user) WHERE m.type_mission = 'Surveillance';

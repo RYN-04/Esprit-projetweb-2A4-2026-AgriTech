@@ -7,6 +7,8 @@ require_once __DIR__ . '/../../../includes/session.php';
 require_once __DIR__ . '/../../../../Controllers/DroneController.php';
 require_once __DIR__ . '/../../../../Controllers/MissionDroneController.php';
 
+require_once __DIR__ . '/../../../drones/includes/mission_outils.php';
+
 requireRole('admin');
 
 $currentPage = 'drones';

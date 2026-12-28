@@ -1,7 +1,7 @@
 -- AgriTech database schema (diagram: docs/diagram.md)
 -- Import: phpMyAdmin > Import > schema.sql, or: mysql -u root < schema.sql
 -- This file already contains every migration (migration_energie.sql, migration_face_id.sql,
--- migration_photo_demande.sql, migration_materiel.sql). Those files are only for a database
+-- migration_photo_demande.sql, migration_materiel.sql, migration_forum_reactions.sql). Those files are only for a database
 -- installed before the change: a fresh install only needs schema.sql + seed.sql.
 
 CREATE DATABASE IF NOT EXISTS agritech
@@ -11,7 +11,7 @@ CREATE DATABASE IF NOT EXISTS agritech
 USE agritech;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS Traitement, Plante, Commentaire, Publication,
+DROP TABLE IF EXISTS Traitement, Plante, Reaction, Commentaire, Publication,
   Production_Consommation, Energie, Categorie_Energie,
   Materiel, CategorieMateriel, MissionDrone, Drone, DemandeFermeture, User;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -157,6 +157,18 @@ CREATE TABLE Commentaire (
   KEY idx_com_pub (id_publication),
   CONSTRAINT fk_com_user FOREIGN KEY (id_user)        REFERENCES User (id_user)               ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_com_pub  FOREIGN KEY (id_publication) REFERENCES Publication (id_publication) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- One reaction (like / love / haha / wow / sad) per user and per publication
+CREATE TABLE Reaction (
+  id_publication INT UNSIGNED NOT NULL,
+  id_user        INT UNSIGNED NOT NULL,
+  type           VARCHAR(20)  NOT NULL COMMENT 'like | love | haha | wow | sad (checked in PHP)',
+  date_reaction  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_publication, id_user),
+  KEY idx_react_user (id_user),
+  CONSTRAINT fk_react_pub  FOREIGN KEY (id_publication) REFERENCES Publication (id_publication) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_react_user FOREIGN KEY (id_user)        REFERENCES User (id_user)               ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------

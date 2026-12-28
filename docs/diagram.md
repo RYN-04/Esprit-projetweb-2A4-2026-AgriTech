@@ -22,6 +22,8 @@ erDiagram
     USER ||--o{ PUBLICATION : "publishes"
     PUBLICATION ||--o{ COMMENTAIRE : "receives"
     USER ||--o{ COMMENTAIRE : "writes"
+    PUBLICATION ||--o{ REACTION : "gets"
+    USER ||--o{ REACTION : "gives"
     USER ||--o{ PLANTE : "grows"
     USER ||--o{ DEMANDEFERMETURE : "requests closing"
     PLANTE ||--o{ TRAITEMENT : "undergoes"
@@ -104,6 +106,12 @@ erDiagram
         text contenu
         datetime date_com
     }
+    REACTION {
+        int id_publication PK,FK
+        int id_user PK,FK
+        string type
+        datetime date_reaction
+    }
     PLANTE {
         int id_plante PK
         int id_user FK
@@ -137,6 +145,8 @@ erDiagram
 | USER | PUBLICATION | `Publication.id_user` | CASCADE |
 | PUBLICATION | COMMENTAIRE | `Commentaire.id_publication` | CASCADE |
 | USER | COMMENTAIRE | `Commentaire.id_user` | CASCADE |
+| PUBLICATION | REACTION | `Reaction.id_publication` | CASCADE |
+| USER | REACTION | `Reaction.id_user` | CASCADE |
 | USER | PLANTE | `Plante.id_user` | CASCADE |
 | USER | DEMANDEFERMETURE | `DemandeFermeture.id_user` | CASCADE |
 | PLANTE | TRAITEMENT | `Traitement.id_plante` | CASCADE |
@@ -258,6 +268,14 @@ None.
 | `id_publication` | INT UNSIGNED | FK → Publication | Commented publication |
 | `contenu` | TEXT | | Text |
 | `date_com` | DATETIME | | Default `CURRENT_TIMESTAMP` |
+
+### Reaction
+| Column | SQL type | Key | Description |
+|---|---|---|---|
+| `id_publication` | INT UNSIGNED | PK, FK → Publication | Publication reacted to |
+| `id_user` | INT UNSIGNED | PK, FK → User | Who reacted (one reaction per user and per publication) |
+| `type` | VARCHAR(20) | | `like` / `love` / `haha` / `wow` / `sad` (checked in PHP) |
+| `date_reaction` | DATETIME | | Default `CURRENT_TIMESTAMP` |
 
 ### Plante
 | Column | SQL type | Key | Description |

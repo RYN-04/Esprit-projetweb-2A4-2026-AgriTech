@@ -61,7 +61,7 @@ label.forum-check input { width: auto; margin: 0; }
 .forum-avatar.small { width: 32px; height: 32px; font-size: .85rem; }
 .forum-text { margin: 0 0 12px; overflow-wrap: anywhere; }
 .forum-image { display: block; max-width: 100%; max-height: 360px; margin-bottom: 12px; border-radius: 14px; border: 1px solid var(--border); object-fit: cover; }
-.forum-post footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border); }
+.forum-post footer { padding-top: 10px; border-top: 1px solid var(--border); }
 .forum-link { font-weight: 600; font-size: .9rem; text-decoration: none; }
 .forum-link:hover { text-decoration: underline; }
 
@@ -97,3 +97,34 @@ table.forum-table .forum-thumb { width: 44px; height: 44px; border-radius: 8px; 
   .forum-admin { padding: 16px; }
 }
 .forum-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- réactions, commentaires, partage (barre d'une publication) ---------- */
+.forum-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; font-size: .9rem; }
+.forum-reactions-summary { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.forum-reactions-summary strong { margin-left: 6px; color: var(--dark); }
+.forum-actionbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--border); }
+.forum-react-form { display: flex; gap: 2px; margin: 0; }
+.forum-react-form .forum-react { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 1.35rem; line-height: 1; cursor: pointer; box-shadow: none; transition: transform .12s ease, background .12s ease; }
+.forum-react-form .forum-react:hover { background: var(--bg); transform: scale(1.2); }
+.forum-react-form .forum-react.active { background: var(--bg); box-shadow: inset 0 0 0 2px var(--primary); }
+.forum-act { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: 600 .88rem var(--font, inherit); color: var(--muted); text-decoration: none; cursor: pointer; list-style: none; }
+.forum-act:hover { background: var(--bg); color: var(--primary); }
+.forum-act::-webkit-details-marker { display: none; }
+.forum-share { position: relative; }
+.forum-share[open] > summary { background: var(--bg); color: var(--primary); }
+.forum-share-menu { position: absolute; z-index: 5; bottom: calc(100% + 6px); left: 0; display: flex; flex-direction: column; min-width: 170px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.forum-share-menu a, .forum-share-menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; font: 500 .9rem var(--font, inherit); text-align: left; color: var(--dark); text-decoration: none; cursor: pointer; box-shadow: none; }
+.forum-share-menu a:hover, .forum-share-menu button:hover { background: var(--bg); color: var(--primary); transform: none; }
+
+/* ---------- menu « ⋯ » (Modifier / Supprimer) ---------- */
+.forum-post header .forum-menu { margin-left: auto; }
+.forum-menu { position: relative; flex: none; }
+.forum-menu > summary { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; list-style: none; user-select: none; }
+.forum-menu > summary::-webkit-details-marker { display: none; }
+.forum-menu > summary:hover, .forum-menu[open] > summary { background: var(--bg); color: var(--primary); }
+.forum-menu-list { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; min-width: 150px; padding: 6px; background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.forum-menu-list form { margin: 0; }
+.forum-menu-list a, .forum-menu-list button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: transparent; font: 500 .9rem var(--font, inherit); text-align: left; color: var(--dark); text-decoration: none; cursor: pointer; box-shadow: none; }
+.forum-menu-list a:hover, .forum-menu-list button:hover { background: var(--bg); color: var(--primary); transform: none; }
+.forum-menu-list button.delete { color: #b71c1c; }
+.forum-menu-list button.delete:hover { background: #ffebee; color: #b71c1c; }

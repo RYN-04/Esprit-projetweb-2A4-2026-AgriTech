@@ -1,4 +1,4 @@
-// AgriTech — contrôles de saisie du module Forum (mêmes règles que PublicationController.php
+// AgriTech — module Forum : bouton « Copier le lien » + contrôles de saisie (mêmes règles que PublicationController.php
 // et CommentaireController.php). Formulaires : <form data-forum-form="publication|commentaire|filtre" novalidate>.
 // Si une erreur est trouvée, le formulaire n'est PAS envoyé. Le contrôle PHP reste obligatoire
 // (limite de publications, doublons, existence en base et type MIME réel sont vérifiés par PHP uniquement).
@@ -81,6 +81,39 @@
       return errors;
     }
   };
+
+  // ---------- bouton « Partager » : copier le lien et fermer le menu ----------
+
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var text = button.getAttribute('data-copy');
+      var original = button.textContent;
+      function done() {
+        button.textContent = 'Lien copié ✓';
+        setTimeout(function () { button.textContent = original; }, 1800);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done);
+        return;
+      }
+      // anciens navigateurs / http : on copie via un champ temporaire
+      var field = document.createElement('textarea');
+      field.value = text;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      try { document.execCommand('copy'); done(); } catch (e) { window.prompt('Copiez ce lien :', text); }
+      document.body.removeChild(field);
+    });
+  });
+
+  // un clic ailleurs ferme les menus « Partager » et « ⋯ » ouverts
+  document.addEventListener('click', function (event) {
+    document.querySelectorAll('details.forum-share[open], details.forum-menu[open]').forEach(function (menu) {
+      if (!menu.contains(event.target)) { menu.removeAttribute('open'); }
+    });
+  });
 
   // ---------- affichage des erreurs ----------
 

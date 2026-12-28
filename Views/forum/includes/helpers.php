@@ -76,3 +76,16 @@ function forumSortChoices(): array
 {
     return ['recent' => 'Plus récentes', 'ancien' => 'Plus anciennes', 'commentees' => 'Plus commentées'];
 }
+
+// Adresse complète de la page d'une publication (pour le bouton « Partager »).
+// À appeler depuis une page de Views/forum/ : publication.php se trouve dans le même dossier.
+function forumShareUrl(int $idPublication): string
+{
+    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    if (preg_match('/^[A-Za-z0-9.\-:\[\]]+$/', $host) !== 1) {
+        $host = 'localhost'; // en-tête Host inattendu : on n'y fait pas confiance
+    }
+    $dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
+    return ($https ? 'https' : 'http') . '://' . $host . $dir . '/publication.php?id=' . $idPublication;
+}

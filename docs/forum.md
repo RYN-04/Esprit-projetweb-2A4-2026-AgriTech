@@ -1,6 +1,7 @@
 # Module Forum — règles métiers et tests
 
 Deux entités liées par une jointure : `Publication` (1) ⟶ (N) `Commentaire`.
+En plus : `Reaction` (une réaction par utilisateur et par publication) et le partage d'une publication.
 
 | | Front Office (agriculteur) | Back Office (admin) |
 |---|---|---|
@@ -10,6 +11,12 @@ Deux entités liées par une jointure : `Publication` (1) ⟶ (N) `Commentaire`.
 Classes : `Models/Publication.php`, `Models/Commentaire.php`, `Controllers/PublicationController.php`, `Controllers/CommentaireController.php`.
 JOIN : `Publication JOIN User LEFT JOIN Commentaire` (auteur + nombre de commentaires), `Commentaire JOIN User JOIN Publication` (admin).
 Validation JavaScript : `Views/forum/forum.js` (mêmes règles que les Controllers).
+
+## Réactions et partage
+- Réactions : 👍 J'aime, ❤️ J'adore, 😂 Haha, 😮 Wouah, 😢 Triste. Page `Views/forum/reaction.php` (POST + CSRF), classe `Models/Reaction.php`, `Controllers/ReactionController.php`, table `Reaction` (`migration_forum_reactions.sql` pour une base déjà installée).
+- Chaque publication affiche : le résumé des réactions (emojis + total), le nombre de commentaires, les boutons de réaction, « Commenter » et « Partager » (`Views/forum/includes/post_actions.php`).
+- Partager : Facebook, WhatsApp, e-mail, « Copier le lien » (adresse de `publication.php?id=…`). Les liens Facebook / WhatsApp ne fonctionnent pour les autres personnes que si le site est accessible depuis Internet (pas en `localhost`).
+- Back office : colonne « Réactions » dans la liste des publications.
 
 ## Règles métiers
 
@@ -27,6 +34,9 @@ Validation JavaScript : `Views/forum/forum.js` (mêmes règles que les Controlle
 - RF6 / RC5 — filtre de mots interdits (liste unique dans `PublicationController::MOTS_INTERDITS`, transmise au JavaScript).
 - RC4 — anti-spam : 10 commentaires maximum par 10 minutes.
 - RF7 — supprimer une publication supprime ses commentaires (FK `ON DELETE CASCADE`) et son fichier image ; le message de confirmation indique le nombre de commentaires perdus.
+- RR1 — le type de réaction doit être dans la liste (👍 ❤️ 😂 😮 😢).
+- RR2 — la publication réagie doit exister.
+- RR3 — une seule réaction par utilisateur et par publication : un autre type remplace l'ancien, le même type une 2e fois retire la réaction. Supprimer la publication supprime ses réactions (FK `ON DELETE CASCADE`).
 - RF8 — filtre « Sans réponse » et tri « Plus commentées » pour repérer les questions sans réponse.
 
 ## Tests à faire (XAMPP)
@@ -37,4 +47,6 @@ Validation JavaScript : `Views/forum/forum.js` (mêmes règles que les Controlle
 5. Commenter, modifier, supprimer son commentaire ; essayer `commentaire_edit.php?id=` d'un autre utilisateur → « introuvable ».
 6. Supprimer une publication avec commentaires et image → commentaires et fichier disparaissent.
 7. Admin : modifier / supprimer n'importe quelle publication ou commentaire ; ajouter un commentaire en choisissant la publication ; un agriculteur qui ouvre `Views/admin/admin_forum/*` est redirigé vers la page 403.
-8. POST sans jeton CSRF (formulaire forgé) → refusé.
+8. Réagir 👍 puis ❤️ sur la même publication → une seule réaction (❤️) ; recliquer ❤️ → réaction retirée ; le total et le résumé se mettent à jour.
+9. « Partager » → « Copier le lien » colle bien `…/Views/forum/publication.php?id=…` ; un clic en dehors ferme le menu.
+10. POST sans jeton CSRF (formulaire forgé) → refusé.

@@ -34,6 +34,7 @@ $filters = [
 $order = forumParam($_GET, 'ordre');
 $publications = $controller->listPublications($filters, $order);
 $stats = $controller->getStats();
+$reactions = (new ReactionController())->summaryFor(array_column($publications, 'id_publication'), $me);
 
 [$message, $erreur] = forumFlash(
     ['ajoutee' => 'Publication ajoutée.', 'modifiee' => 'Publication modifiée.', 'supprimee' => 'Publication supprimée.'],
@@ -111,6 +112,7 @@ $stats = $controller->getStats();
                     <th scope="col">Auteur</th>
                     <th scope="col">Publication</th>
                     <th scope="col">Image</th>
+                    <th scope="col" class="num">Réactions</th>
                     <th scope="col" class="num">Commentaires</th>
                     <th scope="col">Date</th>
                     <th scope="col"><span class="forum-sr">Actions</span></th>
@@ -122,6 +124,7 @@ $stats = $controller->getStats();
                       <td><strong><?= e($p['prenom'] . ' ' . $p['nom']) ?></strong></td>
                       <td><?= e(forumExcerpt($p['contenu'], 120)) ?></td>
                       <td><?= $p['image'] ? '<img class="forum-thumb" src="' . e($uploadsUrl . $p['image']) . '" alt="">' : '<span class="forum-hint">—</span>' ?></td>
+                      <td class="num"><?= (int) ($reactions[(int) $p['id_publication']]['total'] ?? 0) ?></td>
                       <td class="num">
                         <?php if ((int) $p['nb_commentaires'] > 0): ?>
                           <a href="commentaires.php?id_publication=<?= (int) $p['id_publication'] ?>"><?= (int) $p['nb_commentaires'] ?></a>

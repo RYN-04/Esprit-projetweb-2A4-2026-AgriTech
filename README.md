@@ -25,7 +25,7 @@ Farm management web application in **PHP (MVC architecture)**, with a **Front Of
 - 🚁 **Drones agricoles**: drones and missions (date, zone, status)
 - 🚜 **Matériel agricole**: the farmer's own equipment (add / edit / delete), grouped by category, with condition and purchase date; search, filters, sort, per-category counts and a broken-equipment alert
 - ⚡ **Énergie**: energy production and consumption tracking (quantity in kWh, filters, totals; each farmer sees only their own records and can add their own energy sources)
-- 💬 **Forum agricole**: publications (with image) and comments
+- 💬 **Forum agricole**: publications (with image), comments, reactions (👍 ❤️ 😂 😮 😢) and sharing (Facebook, WhatsApp, e-mail, copy link)
 - 🌿 **Plantes et traitements**: grown plants and treatment tracking
 - 👤 Sign-up, login, profile, password change
 
@@ -92,6 +92,7 @@ Views/  includes/  admin/  assets/  login.php  register.php  <module>/
    - `migration_photo_demande.sql` — `User.photo`, table `DemandeFermeture`
    - `migration_face_id.sql` — `User.face_descriptor`
    - `migration_materiel.sql` — `CategorieMateriel.description`, `Materiel.date_acquisition`
+   - `migration_forum_reactions.sql` — table `Reaction` (forum reactions)
 
 ## ⚙️ Configuration
 

@@ -33,11 +33,12 @@ $filters = [
 ];
 $order = forumParam($_GET, 'ordre');
 $publications = $controller->listPublications($filters, $order);
-$stats = $controller->getStats();
+$reactions = (new ReactionController())->summaryFor(array_column($publications, 'id_publication'), $me);
+$retour = 'forum';
 
 [$message, $erreur] = forumFlash(
     ['ajoutee' => 'Publication ajoutée.', 'modifiee' => 'Publication modifiée.', 'supprimee' => 'Publication supprimée.'],
-    ['introuvable' => 'Publication introuvable.', 'csrf' => 'Requête invalide. Rechargez la page et réessayez.']
+    ['reaction' => "Les réactions ne sont pas encore activées : importez migration_forum_reactions.sql dans la base.", 'introuvable' => 'Publication introuvable.', 'csrf' => 'Requête invalide. Rechargez la page et réessayez.']
 );
 ?>
 <!DOCTYPE html>
@@ -57,19 +58,11 @@ $stats = $controller->getStats();
           <h1>Échangeons entre agriculteurs</h1>
           <p>Posez vos questions, partagez vos astuces et répondez aux autres.</p>
         </div>
-        <?php if ($_SESSION['role'] === 'admin'): ?>
-          <a class="button outline" href="../admin/admin_forum/publications.php">Modérer le forum</a>
-        <?php endif; ?>
       </div>
 
       <?php if ($message !== ''): ?><p class="alert success"><?= e($message) ?></p><?php endif; ?>
       <?php if ($erreur !== ''): ?><p class="alert error"><?= e($erreur) ?></p><?php endif; ?>
       <?php if ($errorCsrf !== ''): ?><p class="alert error"><?= e($errorCsrf) ?></p><?php endif; ?>
-
-      <div class="forum-stats">
-        <div class="forum-stat"><span>Publications</span><strong><?= $stats['total'] ?></strong></div>
-        <div class="forum-stat"><span>Sans réponse</span><strong><?= $stats['sans_reponse'] ?></strong></div>
-      </div>
 
       <section class="forum-card">
         <h2>Nouvelle publication</h2>
@@ -107,32 +100,29 @@ $stats = $controller->getStats();
 
       <?php foreach ($publications as $p): ?>
         <?php $mine = (int) $p['id_user'] === $me; ?>
-        <article class="forum-post">
+        <article class="forum-post" id="pub-<?= (int) $p['id_publication'] ?>">
           <header>
             <span class="forum-avatar"><?= e(forumInitial($p['prenom'])) ?></span>
             <div>
               <strong><?= e($p['prenom'] . ' ' . $p['nom']) ?></strong>
               <small><?= e(forumDate($p['date_pub'])) ?></small>
             </div>
+            <?php if ($mine): ?>
+              <?php
+              $menuEditUrl = 'edit.php?id=' . (int) $p['id_publication'];
+              $menuDeleteAction = 'delete.php';
+              $menuId = (int) $p['id_publication'];
+              $menuConfirm = 'Supprimer cette publication et ses ' . (int) $p['nb_commentaires'] . ' commentaire(s) ?';
+              require __DIR__ . '/includes/menu.php';
+              ?>
+            <?php endif; ?>
           </header>
           <p class="forum-text"><?= nl2br(e(forumExcerpt($p['contenu']))) ?></p>
           <?php if ($p['image']): ?>
             <img class="forum-image" src="<?= e($uploadsUrl . $p['image']) ?>" alt="Image de la publication" loading="lazy">
           <?php endif; ?>
           <footer>
-            <a class="forum-link" href="publication.php?id=<?= (int) $p['id_publication'] ?>">
-              <?= (int) $p['nb_commentaires'] ?> commentaire<?= (int) $p['nb_commentaires'] > 1 ? 's' : '' ?> · Voir
-            </a>
-            <?php if ($mine): ?>
-              <div class="forum-actions">
-                <a class="edit" href="edit.php?id=<?= (int) $p['id_publication'] ?>">Modifier</a>
-                <form method="post" action="delete.php" data-confirm="Supprimer cette publication et ses <?= (int) $p['nb_commentaires'] ?> commentaire(s) ?" data-confirm-label="Supprimer">
-                  <?= csrfField() ?>
-                  <input type="hidden" name="id" value="<?= (int) $p['id_publication'] ?>">
-                  <button type="submit" class="delete">Supprimer</button>
-                </form>
-              </div>
-            <?php endif; ?>
+            <?php require __DIR__ . '/includes/post_actions.php'; ?>
           </footer>
         </article>
       <?php endforeach; ?>
